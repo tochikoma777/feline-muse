@@ -18,7 +18,7 @@ from .errors import (
     RecipeError,
     RecordError,
 )
-from .evaluation.run import run_evaluation
+from .evaluation.run import report_evaluation, run_evaluation
 from .methods.library import MethodLibrary
 
 
@@ -53,6 +53,14 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="optional claim-level review CSV (observation_id,claim_index,verdict)",
     )
+
+    report = subparsers.add_parser(
+        "report",
+        help="recompute L4 metrics for an existing run with a review CSV",
+    )
+    report.add_argument("--run", required=True, help="existing run_id")
+    report.add_argument("--review", required=True, help="claim-level review CSV")
+    report.add_argument("--runs-dir", default="runs", help="append-only run directory")
 
     web = subparsers.add_parser("web", help="run the local web UI")
     web.add_argument("--host", default="127.0.0.1", help="bind address")
@@ -119,6 +127,39 @@ def _run_evaluate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_report(args: argparse.Namespace) -> int:
+    try:
+        result = report_evaluation(
+            run_id=args.run,
+            review_path=args.review,
+            runs_dir=args.runs_dir,
+        )
+    except EvaluationError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+    record = result.record
+    print(f"run_id: {record['run_id']}")
+    print(f"record: {result.path}")
+    print(f"run_created: {str(result.created).lower()}")
+    print(f"source_run: {args.run}")
+    print(f"review_source: {record['review_source']}")
+    print(
+        f"total: {record['total_runs']} "
+        f"success: {record['success_count']} "
+        f"failure: {record['failure_count']}"
+    )
+    metrics = record["metrics"]
+    for name in (
+        "claims_per_image",
+        "evidence_traceability_rate",
+        "confidence_completeness_rate",
+        "manual_hit_rate",
+    ):
+        _print_metric(name, metrics[name])
+    return 0
+
+
 def _run_web(args: argparse.Namespace) -> int:
     from .web.server import WebConfig, run_server
 
@@ -154,6 +195,9 @@ def main(
         for method in library.enumerate():
             print(f"{method.method_id}\t{method.name}\t{method.source_type}")
         return 0
+
+    if args.command == "report":
+        return _run_report(args)
 
     if env_file is not None:
         try:

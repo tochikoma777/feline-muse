@@ -11,11 +11,12 @@ from typing import Any
 
 from ..analyze import AnalysisResult, analyze_asset
 from ..canonical import content_hash, sha256_bytes
-from ..errors import DatasetValidationError, EvaluationError
+from ..errors import DatasetValidationError, EvaluationError, RecordError
 from ..inference.recipe import Recipe, load_recipe
 from ..input.image import load_image
 from ..methods.library import MethodLibrary
 from ..methods.model import MethodEntry
+from ..records.store import ObservationStore
 from .dataset import FixedSet, load_fixed_set
 from .metrics import build_failures, compute_metrics, load_review, per_image_summary
 from .model import RUN_SCHEMA_VERSION, validate_evaluation_run
@@ -174,6 +175,119 @@ def _review_bytes(path: str | Path) -> bytes:
         return Path(path).read_bytes()
     except OSError as exc:
         raise EvaluationError(f"cannot read review file: {path}: {exc}") from exc
+
+
+def _load_records_for_run(
+    original: dict[str, Any], runs_dir: str | Path
+) -> list[dict[str, Any]]:
+    store = ObservationStore(runs_dir)
+    records: list[dict[str, Any]] = []
+    for observation_id in original["observation_ids"]:
+        try:
+            records.append(store.read(observation_id))
+        except RecordError as exc:
+            raise EvaluationError(
+                f"cannot load observation {observation_id} from run "
+                f"{original['run_id']}: {exc}"
+            ) from exc
+    return records
+
+
+def _build_report_run(
+    *,
+    original: dict[str, Any],
+    fixed_set: FixedSet,
+    records: list[dict[str, Any]],
+    review_path: str | Path,
+    review_sha256: str,
+    metrics_bundle: dict[str, Any],
+    generated_at: str,
+) -> dict[str, Any]:
+    observation_ids = sorted(record["observation_id"] for record in records)
+    if len(set(observation_ids)) != len(observation_ids):
+        raise EvaluationError("a report pass produced duplicate observation ids")
+
+    run_id = _run_id(
+        dataset_sha256=original["dataset_sha256"],
+        method_id=original["method_id"],
+        config_hash=original["config_hash"],
+        observation_ids=observation_ids,
+        review_sha256=review_sha256,
+    )
+    success_records = [record for record in records if record["status"] == "success"]
+    model_observed = sorted({record["api_model"] for record in success_records})
+    record = {
+        **original,
+        "run_id": run_id,
+        "observation_ids": observation_ids,
+        "per_image": per_image_summary(records, fixed_set),
+        "failures": build_failures(records, fixed_set),
+        "total_runs": metrics_bundle["total_runs"],
+        "success_count": metrics_bundle["success_count"],
+        "failure_count": metrics_bundle["failure_count"],
+        "total_claims": metrics_bundle["total_claims"],
+        "image_count": metrics_bundle["image_count"],
+        "model_observed": model_observed,
+        "metrics": metrics_bundle["metrics"],
+        "comparability": {
+            **original["comparability"],
+            "fixed_factors": {
+                "dataset_sha256": original["dataset_sha256"],
+                "method_library_hash": original["method_library_hash"],
+                "model_observed": model_observed,
+                "config_hash": original["config_hash"],
+            },
+        },
+        "review_sha256": review_sha256,
+        "review_source": str(review_path),
+        "generated_at": generated_at,
+    }
+    validate_evaluation_run(record)
+    return record
+
+
+def report_evaluation(
+    *,
+    run_id: str,
+    review_path: str | Path,
+    runs_dir: str | Path = "runs",
+) -> EvaluationResult:
+    """Recompute metrics for an existing run using a claim-level review file.
+
+    The original run is never modified; the reviewed metrics are appended as a
+    new run whose id includes ``review_sha256``.
+    """
+
+    store = EvaluationStore(runs_dir)
+    original = store.read(run_id)
+    fixed_set = load_fixed_set(original["manifest_path"])
+    if fixed_set.dataset_sha256 != original["dataset_sha256"]:
+        raise EvaluationError(
+            "fixed set hash changed since the original run; cannot compare"
+        )
+
+    records = _load_records_for_run(original, runs_dir)
+    review_sha256 = sha256_bytes(_review_bytes(review_path))
+    review = load_review(review_path)
+    metrics_bundle = compute_metrics(records, fixed_set, review)
+    report = _build_report_run(
+        original=original,
+        fixed_set=fixed_set,
+        records=records,
+        review_path=review_path,
+        review_sha256=review_sha256,
+        metrics_bundle=metrics_bundle,
+        generated_at=_utc_now(),
+    )
+    stored: StoredEvaluation = store.append(report)
+    template = Path(runs_dir) / original["review_template"]
+    return EvaluationResult(
+        record=stored.record,
+        path=stored.path,
+        created=stored.created,
+        records=tuple(records),
+        review_template=template,
+    )
 
 
 def run_evaluation(

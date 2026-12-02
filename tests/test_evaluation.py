@@ -19,6 +19,7 @@ from feline_muse.evaluation import (
     compute_metrics,
     load_fixed_set,
     load_review,
+    report_evaluation,
     run_evaluation,
 )
 from feline_muse.evaluation.dataset import FixedSet
@@ -323,3 +324,52 @@ def test_evaluation_store_is_idempotent_and_rejects_conflicts(
 
     with pytest.raises(EvaluationConflictError):
         store.append({**result.record, "recipe_name": "different"})
+
+
+def test_report_recomputes_manual_hit_rate(tmp_path: Path, monkeypatch) -> None:
+    import csv
+
+    monkeypatch.setattr(analyze_module.DeepSeekClient, "analyze", _fake_success)
+    method = MethodLibrary.from_directory(ROOT / "methods").enumerate()[0]
+    runs = tmp_path / "runs"
+    result = run_evaluation(
+        dataset_path=DATASET,
+        method_id=method.method_id,
+        recipe_path=RECIPE,
+        runs_dir=runs,
+    )
+
+    rows = list(csv.DictReader(result.review_template.open(encoding="utf-8")))
+    review_path = tmp_path / "review.csv"
+    with review_path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["observation_id", "claim_index", "verdict"])
+        for index, row in enumerate(rows):
+            verdict = "hit" if index == 0 else "miss" if index == 1 else "unreviewed"
+            writer.writerow([row["observation_id"], row["claim_index"], verdict])
+
+    report = report_evaluation(
+        run_id=result.record["run_id"],
+        review_path=review_path,
+        runs_dir=runs,
+    )
+
+    assert report.created is True
+    assert report.record["run_id"] != result.record["run_id"]
+    assert report.record["review_sha256"] is not None
+    assert report.record["review_source"] == str(review_path)
+    metric = report.record["metrics"]["manual_hit_rate"]
+    assert metric["numerator"] == 1
+    assert metric["denominator"] == 2
+    assert metric["display"] == "50.0%"
+
+    original = EvaluationStore(runs).read(result.record["run_id"])
+    assert original["metrics"]["manual_hit_rate"]["display"] == "N/A"
+
+    again = report_evaluation(
+        run_id=result.record["run_id"],
+        review_path=review_path,
+        runs_dir=runs,
+    )
+    assert again.created is False
+    assert again.record["run_id"] == report.record["run_id"]

@@ -11,7 +11,7 @@ from .metrics import (
     load_review,
 )
 from .model import RUN_SCHEMA_VERSION, validate_evaluation_run
-from .run import EvaluationResult, build_evaluation_run, run_evaluation
+from .run import EvaluationResult, build_evaluation_run, report_evaluation, run_evaluation
 from .store import EvaluationStore, StoredEvaluation
 
 __all__ = [
@@ -30,6 +30,7 @@ __all__ = [
     "compute_metrics",
     "load_fixed_set",
     "load_review",
+    "report_evaluation",
     "run_evaluation",
     "validate_evaluation_run",
 ]
