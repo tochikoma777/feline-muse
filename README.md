@@ -1,7 +1,7 @@
 # Feline Muse（福尔喵斯）
 
 > **文件名**：README.md（固定，不带版本号）
-> **当前版本**：v0.3 · **对应 tag**：`—` · **生成日期**：2026-12-02
+> **当前版本**：v0.4 · **对应 tag**：`—` · **生成日期**：2026-12-02
 > **维护方**：Agent · **上游文档**：设计方案 · 执行手册
 > **标注约定**：已定 · 待实测 · 已否决 · `—` 空态
 > **本文档唯一回答的问题**：人怎么安装、怎么跑、怎么贡献
@@ -26,6 +26,7 @@
 python -m venv .venv
 . .venv/bin/activate
 python -m pip install -e '.[test]'
+cp .env.example .env
 
 # 文档校验 / 冒烟（零依赖）
 python tests/check_docs.py
@@ -38,15 +39,16 @@ python -m pytest tests/ -q
 
 ## 跑真实实验
 
-CLI 已实现；当前 `DEEPSEEK_API_KEY` 未获得，真实 DeepSeek 调用未执行，图片输入能力与价格未获得（原因：负责人尚未提供凭据）。口径见 `docs/设计方案.md` §5。
+CLI 已实现；当前 `.env` 中 key 为空，真实 DeepSeek 调用未执行，图片输入能力与价格未获得。口径见 `docs/设计方案.md` §5。
 
 ```bash
-export DEEPSEEK_API_KEY="..."
+cp .env.example .env
+# 编辑 .env：填 DEEPSEEK_API_KEY；DEEPSEEK_BASE_URL 默认 https://api.deepseek.com
 feline-muse list-methods
 feline-muse analyze --image <图片路径> --method <method_id> --recipe recipes/deepseek-default.json
 ```
 
-未安装包时可用 `PYTHONPATH=src python -m feline_muse ...` 等价运行。产物写入 `runs/observations/<observation_id>.json`；失败也写记录。`runs/` 不入库。
+`.env` 已被 `.gitignore` 忽略；已存在的环境变量优先于 `.env`。`DEEPSEEK_BASE_URL` 覆盖 recipe 的 `base_url` 时会参与 `config_hash`。未安装包时可用 `PYTHONPATH=src python -m feline_muse ...` 等价运行。产物写入 `runs/observations/<observation_id>.json`；失败也写记录。`runs/` 不入库。
 
 ## 实测结果
 
@@ -76,6 +78,7 @@ feline-muse analyze --image <图片路径> --method <method_id> --recipe recipes
 | 目的 | 命令 |
 |---|---|
 | 安装（本地） | `python -m venv .venv && . .venv/bin/activate && python -m pip install -e '.[test]'` |
+| 本地配置 | `cp .env.example .env`（填 `DEEPSEEK_API_KEY`；`.env` 不入库） |
 | 恢复状态并开工 | `/start` |
 | 阶段收尾 | `/end` |
 | 列出方法 | `feline-muse list-methods` |

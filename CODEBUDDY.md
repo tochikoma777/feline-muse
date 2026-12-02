@@ -3,7 +3,7 @@
 This file provides guidance to CodeBuddy Code when working with code in this repository.
 
 > **文件名**：CODEBUDDY.md（固定，不带版本号）
-> **当前版本**：v0.4 · **对应 tag**：`—` · **生成日期**：2026-12-02
+> **当前版本**：v0.5 · **对应 tag**：`—` · **生成日期**：2026-12-02
 > **维护方**：Agent · **上游文档**：执行手册 · 设计方案
 > **标注约定**：已定 · 待实测 · 已否决 · `—` 空态
 > **本文档唯一回答的问题**：在这个仓库里干活要守什么
@@ -15,17 +15,18 @@ This file provides guidance to CodeBuddy Code when working with code in this rep
 | 目的 | 命令 |
 |---|---|
 | 安装（本地） | `python -m venv .venv && . .venv/bin/activate && python -m pip install -e '.[test]'` |
+| 本地配置 | `cp .env.example .env`（填 `DEEPSEEK_API_KEY` / `DEEPSEEK_BASE_URL`；`.env` 不入库） |
 | 恢复状态并开工 | `/start` |
 | 阶段收尾 | `/end` |
 | 环境自检 | `python --version`（要求 `>=3.11,<4`） |
 | 列出方法 | `feline-muse list-methods` |
-| 分析图片 | `feline-muse analyze --image <路径> --method <method_id> --recipe recipes/deepseek-default.json` |
+| 分析图片（读取 `.env`） | `feline-muse analyze --image <路径> --method <method_id> --recipe recipes/deepseek-default.json` |
 | 文档校验 / 冒烟（零依赖） | `python tests/check_docs.py` |
 | 跑全部 pytest 测试 | `python -m pytest tests/ -q` |
 | 跑单个测试 | `python -m pytest tests/test_docs.py::test_bootstrap_docs_complete -q` |
 | 方法 / recipe JSON 语法检查 | `python -m json.tool <文件>` |
 
-> 真实 `analyze` 需要 `DEEPSEEK_API_KEY`；当前未获得。未安装包时用 `PYTHONPATH=src python -m feline_muse ...` 等价运行。`tests/test_docs.py` 只是以子进程复跑 `check_docs.py`；L0–L3 的覆盖在 `test_input/test_methods/test_inference/test_records/test_cli`。没有独立构建或 lint 步骤。`/start`、`/end` 的边界不得删。
+> 真实 `analyze` 从 `os.environ` 读取 `DEEPSEEK_API_KEY`；CLI 会把当前目录的 `.env` 注入环境变量，已存在的环境变量优先。`DEEPSEEK_BASE_URL` 覆盖 recipe 的 `base_url` 时参与 `config_hash`。当前 `.env` 中 key 为空。未安装包时用 `PYTHONPATH=src python -m feline_muse ...` 等价运行。`tests/test_docs.py` 只是以子进程复跑 `check_docs.py`；L0–L3 的覆盖在 `test_input/test_methods/test_inference/test_records/test_cli`。没有独立构建或 lint 步骤。`/start`、`/end` 的边界不得删。
 
 ## 1. 这个仓库是什么
 
@@ -57,7 +58,7 @@ This file provides guidance to CodeBuddy Code when working with code in this rep
 - 不把推理包装成已核实事实；输出只给推理线索 + 依据 + 置信度。
 - 不做未经授权的自动数据采集；用户主动提供的图片可观察推理。
 - 失败 / 中断留痕，不伪造产物；估算与实测分列，未获得写「未获得 + 原因」。
-- 不提交 API key、`.env`、用户图片、API 原始响应或 `runs/` 产物；凭据只从环境变量读取。
+- 不提交 API key、`.env`、用户图片、API 原始响应或 `runs/` 产物；本地 `.env` 可注入环境变量，`.env.example` 可入库，凭据只从环境变量读取。
 - 一类一提交；显式 `git add`；禁止 `git clean -fd`；删除先列清单等确认。
 - tag 只由代码里程碑触发，指向代码提交；纯文档刷新不打 tag。
 - 代码 / 配置 / CLI 输出 / 字段名用英文；说明文档用中文。
