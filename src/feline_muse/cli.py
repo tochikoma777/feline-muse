@@ -5,8 +5,10 @@ from __future__ import annotations
 import argparse
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 from .analyze import analyze_image
+from .dotenv import load_dotenv
 from .errors import (
     InferenceConfigError,
     InferenceError,
@@ -43,7 +45,11 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def main(
+    argv: Sequence[str] | None = None,
+    *,
+    env_file: str | Path | None = ".env",
+) -> int:
     args = build_parser().parse_args(argv)
 
     if args.command == "list-methods":
@@ -56,6 +62,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         for method in library.enumerate():
             print(f"{method.method_id}\t{method.name}\t{method.source_type}")
         return 0
+
+    if env_file is not None:
+        try:
+            load_dotenv(env_file)
+        except OSError as exc:
+            print(f"error: cannot read env file: {exc}", file=sys.stderr)
+            return 2
 
     try:
         result = analyze_image(

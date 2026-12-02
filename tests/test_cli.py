@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import os
 from pathlib import Path
 
 import feline_muse.analyze as analyze_module
@@ -130,6 +132,7 @@ def test_analyze_failure_writes_failure_record(tmp_path: Path, capsys, monkeypat
 
 def test_missing_api_key_stops_before_writing_record(tmp_path: Path, capsys, monkeypatch) -> None:
     method, methods, recipe, image, runs = _prepare(tmp_path)
+    monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
 
     code = main(
@@ -198,3 +201,55 @@ def test_unknown_method_is_a_usage_error(tmp_path: Path, capsys) -> None:
 
     assert code == 2
     assert "method not found" in capsys.readouterr().err
+
+
+def test_env_file_sets_key_and_base_url(tmp_path: Path, capsys, monkeypatch) -> None:
+    method, methods, recipe, image, runs = _prepare(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    monkeypatch.delenv("DEEPSEEK_BASE_URL", raising=False)
+    (tmp_path / ".env").write_text(
+        "DEEPSEEK_API_KEY=from-dotenv\n"
+        "DEEPSEEK_BASE_URL=http://127.0.0.1:9999\n",
+        encoding="utf-8",
+    )
+    captured: dict[str, str] = {}
+
+    def fake_analyze(self, image_bytes, media_type, user_prompt):
+        captured["base_url"] = self.recipe.base_url
+        captured["config_hash"] = self.recipe.config_hash
+        body = b'{"ok":true}'
+        return InferenceOutcome(
+            ok=True,
+            raw_body=body,
+            api_response_sha256=sha256(body),
+            api_model="deepseek-test",
+            claims=(Claim(text="线索", evidence="依据", confidence=0.7),),
+            error=None,
+        )
+
+    monkeypatch.setattr(analyze_module.DeepSeekClient, "analyze", fake_analyze)
+
+    code = main(
+        [
+            "analyze",
+            "--image",
+            str(image),
+            "--method",
+            method["method_id"],
+            "--recipe",
+            str(recipe),
+            "--methods-dir",
+            str(methods),
+            "--runs-dir",
+            str(runs),
+        ]
+    )
+
+    assert code == 0
+    assert os.environ["DEEPSEEK_API_KEY"] == "from-dotenv"
+    assert captured["base_url"] == "http://127.0.0.1:9999"
+    assert len(captured["config_hash"]) == 64
+    record_path = next((runs / "observations").glob("*.json"))
+    record = json.loads(record_path.read_text(encoding="utf-8"))
+    assert record["config_hash"] == captured["config_hash"]

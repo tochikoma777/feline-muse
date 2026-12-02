@@ -39,6 +39,20 @@ def test_real_recipe_loads() -> None:
     assert "{method_block}" in recipe.user_prompt_template
 
 
+def test_base_url_override_is_part_of_config_hash() -> None:
+    default = parse_recipe(recipe_data())
+    overridden = parse_recipe(recipe_data(), base_url="http://127.0.0.1:9000")
+
+    assert overridden.base_url == "http://127.0.0.1:9000"
+    assert overridden.payload["base_url"] == "http://127.0.0.1:9000"
+    assert overridden.config_hash != default.config_hash
+
+
+def test_recipe_base_url_must_be_http() -> None:
+    with pytest.raises(RecipeError, match="http"):
+        parse_recipe(recipe_data(base_url="ftp://example.invalid"))
+
+
 @pytest.mark.parametrize(
     "mutate",
     [

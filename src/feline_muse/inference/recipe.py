@@ -92,8 +92,13 @@ def _validate_image(value: Any) -> str:
     return str(detail)
 
 
-def parse_recipe(data: Any) -> Recipe:
-    """Validate a decoded recipe and compute its configuration hash."""
+def parse_recipe(data: Any, *, base_url: str | None = None) -> Recipe:
+    """Validate a decoded recipe and compute its configuration hash.
+
+    ``base_url`` is a local endpoint override (for example from
+    ``DEEPSEEK_BASE_URL``); when present it becomes part of the effective
+    configuration and therefore of ``config_hash``.
+    """
 
     if not isinstance(data, dict):
         raise RecipeError("recipe must be a JSON object")
@@ -104,37 +109,48 @@ def parse_recipe(data: Any) -> Recipe:
     if unknown:
         raise RecipeError(f"recipe has unknown field(s): {', '.join(unknown)}")
 
-    schema_version = _non_empty_string(data["schema_version"], "schema_version")
+    effective = data
+    if base_url is not None:
+        override = base_url.strip()
+        if not override:
+            raise RecipeError("DEEPSEEK_BASE_URL is empty")
+        effective = {**data, "base_url": override}
+
+    schema_version = _non_empty_string(effective["schema_version"], "schema_version")
     if schema_version not in SUPPORTED_SCHEMA_VERSIONS:
         raise RecipeError(f"unsupported recipe schema_version: {schema_version}")
 
-    provider = _non_empty_string(data["provider"], "provider")
+    provider = _non_empty_string(effective["provider"], "provider")
     if provider != "deepseek":
         raise RecipeError(f"unsupported provider: {provider}")
 
-    system_prompt = _non_empty_string(data["system_prompt"], "system_prompt")
+    base_url_value = _non_empty_string(effective["base_url"], "base_url")
+    if not base_url_value.startswith(("http://", "https://")):
+        raise RecipeError("recipe base_url must start with http:// or https://")
+
+    system_prompt = _non_empty_string(effective["system_prompt"], "system_prompt")
     user_prompt_template = _non_empty_string(
-        data["user_prompt_template"], "user_prompt_template"
+        effective["user_prompt_template"], "user_prompt_template"
     )
     if "{method_block}" not in user_prompt_template:
         raise RecipeError("recipe user_prompt_template must contain {method_block}")
 
     return Recipe(
         schema_version=schema_version,
-        name=_non_empty_string(data["name"], "name"),
+        name=_non_empty_string(effective["name"], "name"),
         provider=provider,
-        model=_non_empty_string(data["model"], "model"),
-        base_url=_non_empty_string(data["base_url"], "base_url"),
+        model=_non_empty_string(effective["model"], "model"),
+        base_url=base_url_value,
         system_prompt=system_prompt,
         user_prompt_template=user_prompt_template,
-        parameters=_validate_parameters(data["parameters"]),
-        image_detail=_validate_image(data["image"]),
-        config_hash=content_hash(data),
-        payload=data,
+        parameters=_validate_parameters(effective["parameters"]),
+        image_detail=_validate_image(effective["image"]),
+        config_hash=content_hash(effective),
+        payload=effective,
     )
 
 
-def load_recipe(path: str | Path) -> Recipe:
+def load_recipe(path: str | Path, *, base_url: str | None = None) -> Recipe:
     """Load one UTF-8 JSON recipe."""
 
     recipe_path = Path(path)
@@ -152,4 +168,4 @@ def load_recipe(path: str | Path) -> Recipe:
             f"invalid recipe JSON: {recipe_path}: line {exc.lineno}, column {exc.colno}: {exc.msg}"
         ) from exc
 
-    return parse_recipe(data)
+    return parse_recipe(data, base_url=base_url)

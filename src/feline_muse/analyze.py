@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -92,7 +93,8 @@ def analyze_image(
 
     asset = load_image(image_path)
     method = MethodLibrary.from_directory(methods_dir).select(method_id)
-    recipe = load_recipe(recipe_path)
+    base_url = os.environ.get("DEEPSEEK_BASE_URL") or None
+    recipe = load_recipe(recipe_path, base_url=base_url)
     outcome = DeepSeekClient(recipe).analyze(
         asset.data,
         asset.media_type,
