@@ -1,0 +1,198 @@
+{
+  "dataset_id": "feline-muse-fixed-set-v1",
+  "generated_at": "2026-12-02T00:00:00Z",
+  "generator": "tools/generate_fixed_set.py",
+  "images": [
+    {
+      "file": "scene-01.png",
+      "ground_truth": {
+        "object_count": 2,
+        "objects": [
+          {
+            "color": "red",
+            "position": "left",
+            "shape": "cup"
+          },
+          {
+            "color": "blue",
+            "position": "right",
+            "shape": "circle"
+          }
+        ],
+        "summary": "白底；左侧红色杯子，右侧蓝色圆形；下方灰色桌沿。"
+      },
+      "height": 192,
+      "image_id": "scene-01",
+      "sha256": "facd5cedfcf3b9a8192cd4c7f9d7f880b865866a7bc01cd02476edc2a7c87dbd",
+      "width": 192
+    },
+    {
+      "file": "scene-02.png",
+      "ground_truth": {
+        "object_count": 2,
+        "objects": [
+          {
+            "color": "red",
+            "position": "left",
+            "shape": "cup"
+          },
+          {
+            "color": "red",
+            "position": "right",
+            "shape": "cup"
+          }
+        ],
+        "summary": "米白底；两只大小相近的红色杯子并排放在桌沿上。"
+      },
+      "height": 192,
+      "image_id": "scene-02",
+      "sha256": "b401f89c6c81c01b77256c96446041802523d2d6ee99b8d060c8e7ab6d58264c",
+      "width": 192
+    },
+    {
+      "file": "scene-03.png",
+      "ground_truth": {
+        "object_count": 2,
+        "objects": [
+          {
+            "color": "blue",
+            "position": "right",
+            "shape": "bottle"
+          },
+          {
+            "color": "black",
+            "position": "bottom",
+            "shape": "horizontal line"
+          }
+        ],
+        "summary": "浅灰底；右侧一只高蓝色瓶子；下方一条黑色横线。"
+      },
+      "height": 192,
+      "image_id": "scene-03",
+      "sha256": "2415502a7bb4dad29e83d3431056cde544ecddbef0904d9f1685488dca04577e",
+      "width": 192
+    },
+    {
+      "file": "scene-04.png",
+      "ground_truth": {
+        "object_count": 2,
+        "objects": [
+          {
+            "color": "red",
+            "occludes": true,
+            "position": "left",
+            "shape": "square"
+          },
+          {
+            "color": "blue",
+            "occluded": true,
+            "position": "right",
+            "shape": "circle"
+          }
+        ],
+        "summary": "白底；红色方块在左，蓝色圆形在右，两者部分重叠，红色在前。"
+      },
+      "height": 192,
+      "image_id": "scene-04",
+      "sha256": "770701c6418e7d5e2a32d0d65ec5defabbd6fe3d583e481730e952ec229d11ff",
+      "width": 192
+    },
+    {
+      "file": "scene-05.png",
+      "ground_truth": {
+        "object_count": 3,
+        "objects": [
+          {
+            "color": "red",
+            "position": "left",
+            "shape": "cup"
+          },
+          {
+            "color": "green",
+            "position": "middle",
+            "shape": "bottle"
+          },
+          {
+            "color": "blue",
+            "position": "right",
+            "shape": "circle"
+          }
+        ],
+        "summary": "浅蓝底；从左到右为红色杯子、绿色瓶子、蓝色圆形，三件物体。"
+      },
+      "height": 192,
+      "image_id": "scene-05",
+      "sha256": "a41578ad1fe0babc15fbabb15736aaaaeff0e39ba4869cc92e3c21ffd4795769",
+      "width": 192
+    },
+    {
+      "file": "scene-06.png",
+      "ground_truth": {
+        "object_count": 2,
+        "objects": [
+          {
+            "color": "light gray",
+            "position": "left",
+            "shape": "cup"
+          },
+          {
+            "color": "yellow",
+            "position": "right",
+            "shape": "circle"
+          }
+        ],
+        "summary": "深蓝近黑背景；左侧浅灰色杯子，右侧黄色圆形；整体低照度。"
+      },
+      "height": 192,
+      "image_id": "scene-06",
+      "sha256": "92de6d1d2a3d8f8406d4b9851930de40d34bd4aa038700661ca2803659e1519f",
+      "width": 192
+    },
+    {
+      "file": "scene-07.png",
+      "ground_truth": {
+        "object_count": 1,
+        "objects": [
+          {
+            "color": "green",
+            "position": "center",
+            "shape": "bottle"
+          }
+        ],
+        "summary": "白底；中央一只绿色瓶子，没有桌沿或其他物体。"
+      },
+      "height": 192,
+      "image_id": "scene-07",
+      "sha256": "9316e3c9db7edf264685b5a3544ad2844c5d46b5ab6c3431e47407a160b236e7",
+      "width": 192
+    },
+    {
+      "file": "scene-08.png",
+      "ground_truth": {
+        "object_count": 2,
+        "objects": [
+          {
+            "color": "red",
+            "occludes": true,
+            "position": "left",
+            "shape": "circle"
+          },
+          {
+            "color": "blue",
+            "occluded": true,
+            "position": "right",
+            "shape": "circle"
+          }
+        ],
+        "summary": "米白底；红色圆形在左，蓝色圆形在右，两个圆形部分重叠。"
+      },
+      "height": 192,
+      "image_id": "scene-08",
+      "sha256": "287e06cad520a6c50cf622cd391081f9c8fb3e8dc8f024dc4d15f45f6ca70d71",
+      "width": 192
+    }
+  ],
+  "license": "CC0-1.0",
+  "schema_version": "1",
+  "version": "1"
+}

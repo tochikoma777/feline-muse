@@ -51,3 +51,23 @@ class RecordValidationError(RecordError):
 
 class RecordConflictError(RecordError):
     """An observation identifier exists with a different payload."""
+
+
+class EvaluationError(FelineMuseError):
+    """Base class for L4 evaluation failures."""
+
+
+class DatasetValidationError(EvaluationError):
+    """A fixed image set manifest or image does not satisfy the contract."""
+
+
+class EvaluationConflictError(EvaluationError):
+    """A run identifier exists with a different payload."""
+
+
+class ViewError(FelineMuseError):
+    """Base class for L5 view derivation failures."""
+
+
+class ViewNotFoundError(ViewError):
+    """A referenced observation record does not exist."""

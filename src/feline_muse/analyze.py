@@ -81,6 +81,25 @@ def build_observation_record(
     return record
 
 
+def analyze_asset(
+    *,
+    asset: InputAsset,
+    method: MethodEntry,
+    recipe: Recipe,
+    runs_dir: str | Path = "runs",
+) -> AnalysisResult:
+    """Run L2 and L3 for an already-loaded image, method and recipe."""
+
+    outcome = DeepSeekClient(recipe).analyze(
+        asset.data,
+        asset.media_type,
+        build_user_prompt(recipe, method),
+    )
+    record = build_observation_record(asset, method, recipe, outcome)
+    stored: StoredObservation = ObservationStore(runs_dir).append(record)
+    return AnalysisResult(record=stored.record, path=stored.path, created=stored.created)
+
+
 def analyze_image(
     *,
     image_path: str | Path,
@@ -95,11 +114,4 @@ def analyze_image(
     method = MethodLibrary.from_directory(methods_dir).select(method_id)
     base_url = os.environ.get("DEEPSEEK_BASE_URL") or None
     recipe = load_recipe(recipe_path, base_url=base_url)
-    outcome = DeepSeekClient(recipe).analyze(
-        asset.data,
-        asset.media_type,
-        build_user_prompt(recipe, method),
-    )
-    record = build_observation_record(asset, method, recipe, outcome)
-    stored: StoredObservation = ObservationStore(runs_dir).append(record)
-    return AnalysisResult(record=stored.record, path=stored.path, created=stored.created)
+    return analyze_asset(asset=asset, method=method, recipe=recipe, runs_dir=runs_dir)

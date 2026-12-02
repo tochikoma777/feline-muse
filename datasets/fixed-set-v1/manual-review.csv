@@ -1,0 +1,9 @@
+image_id,expected_summary,review_status,reviewer_notes
+scene-01,白底；左侧红色杯子，右侧蓝色圆形；下方灰色桌沿。,unreviewed,
+scene-02,米白底；两只大小相近的红色杯子并排放在桌沿上。,unreviewed,
+scene-03,浅灰底；右侧一只高蓝色瓶子；下方一条黑色横线。,unreviewed,
+scene-04,白底；红色方块在左，蓝色圆形在右，两者部分重叠，红色在前。,unreviewed,
+scene-05,浅蓝底；从左到右为红色杯子、绿色瓶子、蓝色圆形，三件物体。,unreviewed,
+scene-06,深蓝近黑背景；左侧浅灰色杯子，右侧黄色圆形；整体低照度。,unreviewed,
+scene-07,白底；中央一只绿色瓶子，没有桌沿或其他物体。,unreviewed,
+scene-08,米白底；红色圆形在左，蓝色圆形在右，两个圆形部分重叠。,unreviewed,

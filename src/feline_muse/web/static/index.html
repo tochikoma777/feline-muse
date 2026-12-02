@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Feline Muse · 观察推理</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <h1>Feline Muse</h1>
+      <p>上传静态图片，选一种侦探方法，得到带依据与置信度的可核对推理链。</p>
+    </header>
+
+    <main class="layout">
+      <section class="panel form-panel" aria-labelledby="form-title">
+        <h2 id="form-title">开始一次观察</h2>
+        <form id="analyze-form">
+          <label>
+            图片（PNG / JPEG）
+            <input id="image" name="image" type="file" accept="image/png,image/jpeg" required />
+          </label>
+
+          <label>
+            侦探方法
+            <select id="method" name="method_id" required>
+              <option value="">加载中…</option>
+            </select>
+          </label>
+
+          <label>
+            Recipe
+            <select id="recipe" name="recipe" required>
+              <option value="">加载中…</option>
+            </select>
+          </label>
+
+          <div class="two-up">
+            <label>
+              temperature
+              <input id="temperature" name="temperature" type="number" min="0" max="2" step="0.1" />
+            </label>
+            <label>
+              max_tokens
+              <input id="max_tokens" name="max_tokens" type="number" min="1" step="1" />
+            </label>
+          </div>
+
+          <button id="analyze-button" type="submit">分析</button>
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+        </form>
+        <p class="fine-print">
+          仅在本机运行；凭据只在服务端从环境变量读取，不会发送到浏览器。
+        </p>
+      </section>
+
+      <section class="results" aria-label="分析结果">
+        <article class="panel" aria-labelledby="claims-title">
+          <h2 id="claims-title">推理链</h2>
+          <p class="question">这张图得出了哪些推理、各自依据与置信度是什么？</p>
+          <ol id="claims-list" class="claims-list">
+            <li class="empty">还没有结果。</li>
+          </ol>
+        </article>
+
+        <article class="panel" aria-labelledby="coverage-title">
+          <h2 id="coverage-title">方法覆盖</h2>
+          <p class="question">用了哪些方法、各产出多少线索？</p>
+          <div id="coverage-chart" class="bar-chart">
+            <p class="empty">还没有结果。</p>
+          </div>
+        </article>
+
+        <article class="panel" aria-labelledby="confidence-title">
+          <h2 id="confidence-title">置信度分布</h2>
+          <p class="question">哪些结论更可信？</p>
+          <div id="confidence-chart" class="bar-chart">
+            <p class="empty">还没有结果。</p>
+          </div>
+        </article>
+
+        <article class="panel" aria-labelledby="review-title">
+          <h2 id="review-title">核对结果</h2>
+          <p class="question">人工核对命中多少？（固定图片集）</p>
+          <div id="review-panel" class="review-panel">
+            <p class="empty">还没有评测记录；人工核对命中率记为 N/A。</p>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>本地优先 · 记录只追加 · 推理不包装成事实</span>
+    </footer>
+
+    <script src="/static/app.js" defer></script>
+  </body>
+</html>

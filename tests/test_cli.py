@@ -19,6 +19,8 @@ from helpers import (
     write_recipe,
 )
 
+ROOT = Path(__file__).resolve().parents[1]
+
 
 def _prepare(tmp_path: Path):
     methods = tmp_path / "methods"
@@ -253,3 +255,48 @@ def test_env_file_sets_key_and_base_url(tmp_path: Path, capsys, monkeypatch) -> 
     record_path = next((runs / "observations").glob("*.json"))
     record = json.loads(record_path.read_text(encoding="utf-8"))
     assert record["config_hash"] == captured["config_hash"]
+
+
+def test_evaluate_success_prints_metrics(tmp_path: Path, capsys, monkeypatch) -> None:
+    method, methods, recipe, _image, runs = _prepare(tmp_path)
+
+    def fake_analyze(self, image_bytes, media_type, user_prompt):
+        body = b'{"ok":true}'
+        return InferenceOutcome(
+            ok=True,
+            raw_body=body,
+            api_response_sha256=sha256(body),
+            api_model="deepseek-test",
+            claims=(Claim(text="线索", evidence="依据", confidence=0.7),),
+            error=None,
+        )
+
+    monkeypatch.setattr(analyze_module.DeepSeekClient, "analyze", fake_analyze)
+
+    code = main(
+        [
+            "evaluate",
+            "--dataset",
+            str(ROOT / "datasets" / "fixed-set-v1" / "manifest.json"),
+            "--method",
+            method["method_id"],
+            "--recipe",
+            str(recipe),
+            "--methods-dir",
+            str(methods),
+            "--runs-dir",
+            str(runs),
+        ],
+        env_file=None,
+    )
+    captured = capsys.readouterr()
+
+    assert code == 0
+    assert "run_id: " in captured.out
+    assert "run_created: true" in captured.out
+    assert "total: 8 success: 8 failure: 0" in captured.out
+    assert "claims_per_image: 1.00 (8/8)" in captured.out
+    assert "manual_hit_rate: N/A (0/0)" in captured.out
+    assert list((runs / "evaluations").glob("*.json"))
+    assert list((runs / "evaluations").glob("*-review.csv"))
+
