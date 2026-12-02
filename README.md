@@ -1,14 +1,14 @@
 # Feline Muse（福尔喵斯）
 
 > **文件名**：README.md（固定，不带版本号）
-> **当前版本**：v0.2 · **对应 tag**：`—` · **生成日期**：2026-12-02
+> **当前版本**：v0.3 · **对应 tag**：`—` · **生成日期**：2026-12-02
 > **维护方**：Agent · **上游文档**：设计方案 · 执行手册
 > **标注约定**：已定 · 待实测 · 已否决 · `—` 空态
 > **本文档唯一回答的问题**：人怎么安装、怎么跑、怎么贡献
 
 灵感来自福尔摩斯的开源观察推理工具：上传静态图片，从结构化侦探方法库选择方法，经多模态 API 产出带依据与置信度的可核对推理链，帮助使用者练习福尔摩斯式观察推理。
 
-> 当前状态：阶段 0 文档定稿已收尾；阶段 1 未开始。功能尚未实现，见 `docs/状态.md`。
+> 当前状态：阶段 1 进行中；L0–L3 代码与离线测试已落地，真实 DeepSeek 图片调用待凭据实测。见 `docs/状态.md`。
 
 ## 亮点
 
@@ -20,30 +20,41 @@
 
 ## 五分钟上手
 
-当前可用（零依赖校验启动包文档齐全）：
+当前可跑（L0–L3 离线闭环；真实 API 需凭据）：
 
 ```bash
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install -e '.[test]'
+
+# 文档校验 / 冒烟（零依赖）
 python tests/check_docs.py
+
+# 全部测试
+python -m pytest tests/ -q
 ```
 
-环境要求：Python `>=3.11,<4`（CI 使用 3.11）；不需要 GPU（API 在云端推理）。本地硬件为 RTX5060 8G（负责人提供，未实测；见《决策台账》）。Web 技术选型见 `docs/设计方案.md` §8。
+环境要求：Python `>=3.11,<4`（CI 使用 3.11）；运行时只用标准库，测试用 pytest；不需要 GPU（API 在云端推理）。本地硬件为 RTX5060 8G（负责人提供，未实测；见《决策台账》）。Web 技术选型见 `docs/设计方案.md` §8。
 
 ## 跑真实实验
 
-未实现（阶段 1 起）。规划口径见 `docs/设计方案.md` §5：固定图片集 + 方法库版本 + 模型版本锁定后，产出可核对推理条目并统计依据可追溯率、置信度标注完整率、人工核对命中率。
+CLI 已实现；当前 `DEEPSEEK_API_KEY` 未获得，真实 DeepSeek 调用未执行，图片输入能力与价格未获得（原因：负责人尚未提供凭据）。口径见 `docs/设计方案.md` §5。
 
 ```bash
-# 阶段 1 实现后开放，当前不要运行
-# python -m feline_muse analyze --image <图片路径>
+export DEEPSEEK_API_KEY="..."
+feline-muse list-methods
+feline-muse analyze --image <图片路径> --method <method_id> --recipe recipes/deepseek-default.json
 ```
+
+未安装包时可用 `PYTHONPATH=src python -m feline_muse ...` 等价运行。产物写入 `runs/observations/<observation_id>.json`；失败也写记录。`runs/` 不入库。
 
 ## 实测结果
 
 | 方法 | 指标 | 边界 |
 |---|---|---|
-| — | 未获得（阶段 1 尚未开始） | — |
+| — | 未获得（真实 API 调用待凭据） | — |
 
-> 未获得写「未获得 + 原因」，不填估算；实测后回填并划掉未获得项。
+> 未获得写「未获得 + 原因」，不填估算；实测后回填并划掉未获得项。本地 HTTP stub 只验证管线，不作为 API 能力或指标证据。
 
 ## 面板 / 可视化
 
@@ -58,19 +69,22 @@ python tests/check_docs.py
 
 ## 加一个方法 / 扩展
 
-扩展路径（阶段 1 落地）：一个方法文件 + 一份 recipe + 一组冒烟测试，分别落入 `methods/`、`recipes/` 与 `tests/`。方法契约字段见 `docs/设计方案.md` §3.1。
+阶段 1 已落地：方法文件在 `methods/*.json`，调用配置在 `recipes/*.json`，冒烟在 `tests/test_method_corpus.py`。新增方法时复制一个 JSON 并改字段；`method_id` 必须等于 8 个契约字段的 canonical JSON SHA-256，加载时会重算，错误信息会给出计算值。用 `feline-muse list-methods` 查看已登记方法。契约字段见 `docs/设计方案.md` §3.1。
 
 ## 命令速查
 
 | 目的 | 命令 |
 |---|---|
+| 安装（本地） | `python -m venv .venv && . .venv/bin/activate && python -m pip install -e '.[test]'` |
 | 恢复状态并开工 | `/start` |
 | 阶段收尾 | `/end` |
+| 列出方法 | `feline-muse list-methods` |
+| 分析图片 | `feline-muse analyze --image <图片路径> --method <method_id> --recipe recipes/deepseek-default.json` |
 | 文档校验 / 冒烟（零依赖） | `python tests/check_docs.py` |
-| 全部 pytest 测试（需 pytest） | `python -m pytest tests/ -q` |
-| 单个测试（需 pytest） | `python -m pytest tests/test_docs.py::test_bootstrap_docs_complete -q` |
+| 全部 pytest 测试 | `python -m pytest tests/ -q` |
+| 单个测试 | `python -m pytest tests/test_docs.py::test_bootstrap_docs_complete -q` |
 
-当前未配置构建或 lint 命令。
+当前没有独立构建或 lint 步骤；安装用 `pip install -e '.[test]'`。
 
 ## 边界与不做项
 

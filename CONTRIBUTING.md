@@ -1,7 +1,7 @@
 # 贡献指南
 
 > **文件名**：CONTRIBUTING.md（固定，不带版本号）
-> **当前版本**：v0.2 · **对应 tag**：`—` · **生成日期**：2026-12-02
+> **当前版本**：v0.3 · **对应 tag**：`—` · **生成日期**：2026-12-02
 > **维护方**：Agent · **上游文档**：执行手册
 > **标注约定**：已定 · 待实测 · 已否决 · `—` 空态
 > **本文档唯一回答的问题**：人怎么参与、提交规范是什么
@@ -11,7 +11,13 @@
 
 ## 环境
 
-本项目仅负责人与 Agent 两方协作开发。环境要求：Python `>=3.11,<4`（CI 使用 3.11）；无需 GPU（API 云端推理）；本地硬件为 RTX5060 8G（负责人提供，未实测；见《决策台账》）。DeepSeek API 凭据由负责人提供，当前未获得（阶段 1 尚未提供）。
+本项目仅负责人与 Agent 两方协作开发。环境要求：Python `>=3.11,<4`（CI 使用 3.11）；运行时只用标准库，测试用 pytest；无需 GPU（API 云端推理）；本地硬件为 RTX5060 8G（负责人提供，未实测；见《决策台账》）。DeepSeek API 凭据由负责人提供，当前未获得（阶段 1 真实调用待实测）。
+
+```bash
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install -e '.[test]'
+```
 
 ## 运行与测试
 
@@ -19,20 +25,23 @@
 # 文档校验 / 冒烟（当前可用，零依赖）
 python tests/check_docs.py
 
-# 全部 pytest 测试（需 pytest）
+# 全部 pytest 测试
 python -m pytest tests/ -q
 
-# 单个测试（需 pytest）
+# 单个测试
 python -m pytest tests/test_docs.py::test_bootstrap_docs_complete -q
 
-# 真实实验：阶段 1 起实现，当前不运行
+# 列出方法；分析图片（真实调用需 DEEPSEEK_API_KEY）
+feline-muse list-methods
+feline-muse analyze --image <图片路径> --method <method_id> --recipe recipes/deepseek-default.json
 ```
 
-当前未配置构建或 lint 命令。
+当前没有独立构建或 lint 步骤；安装用 `pip install -e '.[test]'`。
 
 ## 门禁
 
 - 测试全绿 + 真实运行证据非空（不是单测冒充）+ 失败保留 + 口径分列。
+- 本地 HTTP stub 只验证管线，不作为 API 能力或指标证据；真实 API 证据需 `DEEPSEEK_API_KEY`。
 - 部分 / 未达必须写原因与再评估信号；未做到与做到了分开写。
 - 外部参考不作为验收门槛；实测后回填并划掉未获得项。
 - 待确认项 ≤1。
@@ -47,11 +56,12 @@ python -m pytest tests/test_docs.py::test_bootstrap_docs_complete -q
 
 ## 贡献一个方法 / 功能
 
-扩展路径：一个方法文件 + 一份 recipe + 一组冒烟测试。
+扩展路径：一个方法文件 + 一份 recipe + 一组冒烟测试，分别落入 `methods/`、`recipes/` 与 `tests/`。
 
 - 方法文件使用 UTF-8 JSON；字段（MethodEntry）：`method_id`、`name`、`source_type`（`literature` / `book` / `paper` / `case`）、`source_ref`、`applicable_clues[]`、`steps[]`、`output_template`、`confidence_scale`、`schema_version`。
+- `method_id` 是上述 8 个契约字段（不含 `method_id` 自身）的 canonical JSON SHA-256；复制现有文件后改字段会得到新 ID。加载时会重算，不一致直接拒绝入库，错误信息给出 computed 值。
 - 内容寻址与 `canonical_json` 定义见 `docs/设计方案.md` §3；相同 ID 且完整 payload 相同则幂等返回，相同 ID 不同 payload 报冲突，不覆盖。
-- 冒烟：新增方法必须附带至少一组冒烟测试，验证字段齐全、枚举合法、JSON 可解析与 ID 可重算。
+- 冒烟：`tests/test_method_corpus.py` 覆盖全部已登记方法，验证字段齐全、枚举合法、JSON 可解析与 ID 可重算；新增方法如需特殊行为，再加针对性测试。
 - 完整契约见 `docs/设计方案.md` §3.1。
 
 ## 文档分工
