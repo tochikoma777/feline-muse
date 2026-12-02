@@ -1,0 +1,20 @@
+{
+  "method_id": "281b593dcceb8f0eb60c90fc0e0cc78f95b21406c8424bb8341b87578c901606",
+  "schema_version": "1",
+  "name": "创伤形态",
+  "source_type": "book",
+  "source_ref": "Knight's Forensic Pathology; Vincent DiMaio, Gunshot Wounds (3rd ed.)",
+  "applicable_clues": [
+    "伤口",
+    "边缘",
+    "组织"
+  ],
+  "steps": [
+    "记录伤口位置、大小与边缘",
+    "区分钝器、锐器与火器形态",
+    "观察周围组织与衣物",
+    "提出致伤方式候选"
+  ],
+  "output_template": "创口特征 → 致伤方式候选 → 支持/反证 → 置信度",
+  "confidence_scale": "0.0–1.0：0.8–1.0 直接可见且证据明确；0.4–0.8 需结合常识或上下文；0.0–0.4 仅为弱线索或存在多种解释。"
+}

@@ -1,0 +1,20 @@
+{
+  "method_id": "05edc32086bdab7a3dae9e6f6e4f856f8df807948c50da42d0b5cf448743cf89",
+  "schema_version": "1",
+  "name": "现场物证清单",
+  "source_type": "book",
+  "source_ref": "Hans Gross, Handbuch für Untersuchungsrichter (1893)",
+  "applicable_clues": [
+    "现场",
+    "物证",
+    "位置关系"
+  ],
+  "steps": [
+    "按空间顺序编号物证",
+    "记录坐标、朝向与相互距离",
+    "区分原始位置与移动痕迹",
+    "列出缺失或可疑物证"
+  ],
+  "output_template": "编号 → 物证 → 位置 → 状态 → 备注",
+  "confidence_scale": "0.0–1.0：0.8–1.0 直接可见且证据明确；0.4–0.8 需结合常识或上下文；0.0–0.4 仅为弱线索或存在多种解释。"
+}

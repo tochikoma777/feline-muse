@@ -1,0 +1,21 @@
+{
+  "method_id": "e09a11c61cb5fc677c3c704f9518ec97549533d772cd79fbf6eb1fdb3e4eb029",
+  "schema_version": "1",
+  "name": "图像光照一致性",
+  "source_type": "book",
+  "source_ref": "Hany Farid, Photo Forensics (2016)",
+  "applicable_clues": [
+    "光影",
+    "阴影",
+    "反射",
+    "透视"
+  ],
+  "steps": [
+    "确定主光源方向",
+    "比较人物与背景阴影方向",
+    "检查反射与高光是否一致",
+    "寻找拼接、重采样或复制痕迹"
+  ],
+  "output_template": "光源/阴影 → 一致性判断 → 异常区域 → 置信度",
+  "confidence_scale": "0.0–1.0：0.8–1.0 直接可见且证据明确；0.4–0.8 需结合常识或上下文；0.0–0.4 仅为弱线索或存在多种解释。"
+}

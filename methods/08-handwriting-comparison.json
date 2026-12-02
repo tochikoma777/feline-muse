@@ -1,0 +1,20 @@
+{
+  "method_id": "f0d3b66958933c7dd1b94130e0ccfd22adcbb859f04566d4f5ea728913081870",
+  "schema_version": "1",
+  "name": "笔迹比对",
+  "source_type": "literature",
+  "source_ref": "Arthur Conan Doyle, 'The Adventure of the Reigate Squires' (1893)",
+  "applicable_clues": [
+    "手写文字",
+    "签名",
+    "纸张"
+  ],
+  "steps": [
+    "比较字形、连笔与压力",
+    "检查基线、间距与倾斜",
+    "寻找涂改、补写与不一致",
+    "区分书写差异与伪装"
+  ],
+  "output_template": "笔迹特征 → 相同/差异点 → 比对结论 → 置信度",
+  "confidence_scale": "0.0–1.0：0.8–1.0 直接可见且证据明确；0.4–0.8 需结合常识或上下文；0.0–0.4 仅为弱线索或存在多种解释。"
+}

@@ -1,0 +1,22 @@
+{
+  "method_id": "ece0d37dc0be6c3f1c39606367c0fea99c0d85dc2f101d3811091342cb36d345",
+  "schema_version": "1",
+  "name": "物品品牌与型号",
+  "source_type": "book",
+  "source_ref": "Michael Bazzell, Open Source Intelligence Techniques (10th ed.)",
+  "applicable_clues": [
+    "服装",
+    "鞋",
+    "包",
+    "电子设备",
+    "标识"
+  ],
+  "steps": [
+    "记录形状、颜色、材质与标识",
+    "比较可见的型号特征",
+    "区分仿制品与正品特征",
+    "给出候选品牌/型号与不确定性"
+  ],
+  "output_template": "外观特征 → 候选品牌/型号 → 依据 → 置信度",
+  "confidence_scale": "0.0–1.0：0.8–1.0 直接可见且证据明确；0.4–0.8 需结合常识或上下文；0.0–0.4 仅为弱线索或存在多种解释。"
+}

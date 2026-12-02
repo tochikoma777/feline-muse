@@ -1,0 +1,20 @@
+{
+  "method_id": "c23d194bbf5e307f1b234cdf8a0b3e9eb9cf76aa1a21083f24d88dfc02fbee0d",
+  "schema_version": "1",
+  "name": "排除不可能假设",
+  "source_type": "literature",
+  "source_ref": "Arthur Conan Doyle, The Sign of the Four (1890), Ch. 6",
+  "applicable_clues": [
+    "矛盾",
+    "异常",
+    "多种解释"
+  ],
+  "steps": [
+    "列出对现象的所有可行解释",
+    "找出被可见证据直接否定的解释",
+    "保留尚未被否定的解释",
+    "写明还需什么证据"
+  ],
+  "output_template": "假设 → 支持证据 → 否定证据 → 保留/排除",
+  "confidence_scale": "0.0–1.0：0.8–1.0 直接可见且证据明确；0.4–0.8 需结合常识或上下文；0.0–0.4 仅为弱线索或存在多种解释。"
+}

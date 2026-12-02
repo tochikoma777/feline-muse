@@ -1,0 +1,21 @@
+{
+  "method_id": "2e459eab54e1ce62a7dd698fa277f834bae2bef618d4c6a0735fce023cb0288b",
+  "schema_version": "1",
+  "name": "文书篡改识别",
+  "source_type": "book",
+  "source_ref": "Albert S. Osborn, Questioned Documents (1910)",
+  "applicable_clues": [
+    "文字",
+    "印章",
+    "纸张",
+    "墨水"
+  ],
+  "steps": [
+    "检查字迹重叠与墨水反光",
+    "观察纸张纤维与压痕",
+    "比较印章边缘与背景",
+    "标记可疑区域与可能手法"
+  ],
+  "output_template": "可疑区域 → 异常特征 → 可能手法 → 置信度",
+  "confidence_scale": "0.0–1.0：0.8–1.0 直接可见且证据明确；0.4–0.8 需结合常识或上下文；0.0–0.4 仅为弱线索或存在多种解释。"
+}

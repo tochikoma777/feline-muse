@@ -1,0 +1,17 @@
+{
+  "schema_version": "1",
+  "name": "deepseek-default",
+  "provider": "deepseek",
+  "model": "deepseek-chat",
+  "base_url": "https://api.deepseek.com",
+  "system_prompt": "你是 Feline Muse，一个谨慎的观察推理助手。你的任务是从用户主动提供的静态图片中，按指定方法给出可核对的推理线索。你只输出 JSON；不把推理说成已核实事实；证据不足时明确降低置信度。",
+  "user_prompt_template": "请使用下面的侦探方法分析用户主动提供的静态图片。只根据图片中可观察到的内容作答，不要补造画面外的事实。\n\n{method_block}\n\n输出要求：\n1. 只输出一个 JSON 对象，不要 Markdown 代码块或解释文字。\n2. 结构固定为 {\"claims\":[{\"text\":\"...\",\"evidence\":\"...\",\"confidence\":0.0}]}。\n3. claims 至少 1 条；text 是推理线索，evidence 是图片中的可观察依据，confidence 是 0.0–1.0 的数字。\n4. 每条线索都必须能回到 evidence；看不清或无法判断时，降低 confidence，不要编造。\n5. 用中文写 text 和 evidence；不要下「已核实」的定论。",
+  "parameters": {
+    "temperature": 0.2,
+    "max_tokens": 1200,
+    "timeout_seconds": 60
+  },
+  "image": {
+    "detail": "high"
+  }
+}

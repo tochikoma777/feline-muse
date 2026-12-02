@@ -1,0 +1,20 @@
+{
+  "method_id": "0852e69c25524d4d6f162f8ce64edbe4e333ef4e2824d4c9db89726534461400",
+  "schema_version": "1",
+  "name": "烟灰与烟草识别",
+  "source_type": "literature",
+  "source_ref": "Arthur Conan Doyle, 'The Adventure of the Resident Patient' (1893)",
+  "applicable_clues": [
+    "烟灰",
+    "烟蒂",
+    "烟具"
+  ],
+  "steps": [
+    "观察烟灰颜色、形状与分层",
+    "检查烟蒂长度与咬痕",
+    "识别烟具与放置方式",
+    "把识别结果限定为候选类型"
+  ],
+  "output_template": "烟灰/烟蒂特征 → 候选烟草类型 → 使用习惯 → 置信度",
+  "confidence_scale": "0.0–1.0：0.8–1.0 直接可见且证据明确；0.4–0.8 需结合常识或上下文；0.0–0.4 仅为弱线索或存在多种解释。"
+}

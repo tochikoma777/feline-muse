@@ -1,19 +1,25 @@
 #!/usr/bin/env python3
 """启动包文档校验（零依赖，stdlib only）。
 
-检查：必生成件齐全；需文档头的文档具备八要素；输入件存在。
+检查：必生成件齐全；需文档头的文档具备八要素；本地输入件存在。
+CI 会跳过未入库的负责人输入件，避免全新 clone 因只读输入件缺失而失败。
 未通过时逐条打印差距并以非零码退出。
 """
 
 from pathlib import Path
+import os
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# 必存在路径（含输入件、核心文档、命令、CI、占位、工程文件）
-REQUIRED_PATHS = [
+# 负责人提供、只读、不入库的输入件；本地开发必须存在，CI 跳过。
+LOCAL_INPUT_PATHS = [
     "从0到1开发流程与规范.md",
     "原始功能需求.md",
+]
+
+# 必存在路径（含核心文档、命令、CI、工程文件与阶段 1 代码）
+REQUIRED_PATHS = [
     "docs/参考/原始需求.md",
     "docs/参考/协作规程.md",
     "docs/参考/输出规范.md",
@@ -42,6 +48,34 @@ REQUIRED_PATHS = [
     ".github/workflows/pr-smoke.yml",
     "tests/check_docs.py",
     "tmp",
+    "pyproject.toml",
+    "src/feline_muse/__init__.py",
+    "src/feline_muse/__main__.py",
+    "src/feline_muse/analyze.py",
+    "src/feline_muse/canonical.py",
+    "src/feline_muse/cli.py",
+    "src/feline_muse/errors.py",
+    "src/feline_muse/input/__init__.py",
+    "src/feline_muse/input/image.py",
+    "src/feline_muse/methods/__init__.py",
+    "src/feline_muse/methods/library.py",
+    "src/feline_muse/methods/model.py",
+    "src/feline_muse/inference/__init__.py",
+    "src/feline_muse/inference/client.py",
+    "src/feline_muse/inference/parse.py",
+    "src/feline_muse/inference/recipe.py",
+    "src/feline_muse/records/__init__.py",
+    "src/feline_muse/records/model.py",
+    "src/feline_muse/records/store.py",
+    "recipes/deepseek-default.json",
+    "methods",
+    "tests/helpers.py",
+    "tests/test_input.py",
+    "tests/test_methods.py",
+    "tests/test_method_corpus.py",
+    "tests/test_inference.py",
+    "tests/test_records.py",
+    "tests/test_cli.py",
 ]
 
 # 必须具备文档头八要素的文档（不含输入件、命令、工程文件）
@@ -84,6 +118,12 @@ def main() -> int:
         if not (ROOT / rel).exists():
             failures.append(f"缺失路径: {rel}")
 
+    local_inputs_checked = not os.environ.get("CI")
+    if local_inputs_checked:
+        for rel in LOCAL_INPUT_PATHS:
+            if not (ROOT / rel).exists():
+                failures.append(f"缺失本地输入件: {rel}")
+
     for rel in HEADER_DOCS:
         path = ROOT / rel
         if not path.is_file():
@@ -100,11 +140,14 @@ def main() -> int:
         print(f"共 {len(failures)} 项差距")
         return 1
 
+    checked_paths = len(REQUIRED_PATHS) + (len(LOCAL_INPUT_PATHS) if local_inputs_checked else 0)
     print(
         f"启动包文档校验：通过\n"
-        f"  路径 {len(REQUIRED_PATHS)} 项齐全\n"
+        f"  路径 {checked_paths} 项齐全\n"
         f"  文档头八要素 {len(HEADER_DOCS)} 份齐全"
     )
+    if not local_inputs_checked:
+        print("  CI 模式：已跳过未入库的负责人输入件")
     return 0
 
 

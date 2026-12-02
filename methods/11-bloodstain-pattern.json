@@ -1,0 +1,21 @@
+{
+  "method_id": "94f788e9b2af5c7b941f83da747ba55b205ec2b9e3b2b1ef8e09c12d9ce3137d",
+  "schema_version": "1",
+  "name": "血迹形态",
+  "source_type": "book",
+  "source_ref": "Richard Saferstein, Criminalistics: An Introduction to Forensic Science (12th ed.)",
+  "applicable_clues": [
+    "血迹",
+    "喷溅",
+    "滴落",
+    "接触"
+  ],
+  "steps": [
+    "区分滴落、喷溅、流注与接触血痕",
+    "观察血滴大小、方向和分布",
+    "推断作用力方向与位置",
+    "把结论限定为形态学线索"
+  ],
+  "output_template": "血痕类型 → 形态参数 → 可能动作 → 置信度",
+  "confidence_scale": "0.0–1.0：0.8–1.0 直接可见且证据明确；0.4–0.8 需结合常识或上下文；0.0–0.4 仅为弱线索或存在多种解释。"
+}

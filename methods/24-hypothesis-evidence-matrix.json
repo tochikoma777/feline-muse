@@ -1,0 +1,19 @@
+{
+  "method_id": "eb05aa2a1833964ebb616ce666e3a94a5a8408f36379bbff7a67fec6a594084a",
+  "schema_version": "1",
+  "name": "假设-证据矩阵",
+  "source_type": "book",
+  "source_ref": "Heuer (1999); Brent E. Turvey, Criminal Profiling (4th ed.)",
+  "applicable_clues": [
+    "多条线索",
+    "多个假设"
+  ],
+  "steps": [
+    "建立假设与线索的矩阵",
+    "逐格标注支持、反对或无关",
+    "寻找区分度最高的线索",
+    "更新假设并记录变化"
+  ],
+  "output_template": "矩阵 → 区分性证据 → 假设排序 → 下一步验证",
+  "confidence_scale": "0.0–1.0：0.8–1.0 直接可见且证据明确；0.4–0.8 需结合常识或上下文；0.0–0.4 仅为弱线索或存在多种解释。"
+}

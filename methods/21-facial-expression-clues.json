@@ -1,0 +1,21 @@
+{
+  "method_id": "e180f8a6b6c6c85d1dc15dc7906325c9b02c24012afdba6adf61f27c3894c5e2",
+  "schema_version": "1",
+  "name": "面部表情线索",
+  "source_type": "book",
+  "source_ref": "Paul Ekman, Emotions Revealed (2nd ed.)",
+  "applicable_clues": [
+    "面部",
+    "眉毛",
+    "嘴角",
+    "眼神"
+  ],
+  "steps": [
+    "观察眉、眼、嘴的局部变化",
+    "区分表情与基线差异",
+    "结合情境提出情绪候选",
+    "明确表情不等于说谎或事实"
+  ],
+  "output_template": "面部特征 → 情绪候选 → 情境支持 → 置信度",
+  "confidence_scale": "0.0–1.0：0.8–1.0 直接可见且证据明确；0.4–0.8 需结合常识或上下文；0.0–0.4 仅为弱线索或存在多种解释。"
+}

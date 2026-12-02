@@ -1,0 +1,21 @@
+{
+  "method_id": "6568c946c3cefb7cfcd96073d9567c1398cf588b0398a2b42b41b777bba17aad",
+  "schema_version": "1",
+  "name": "手部职业痕迹",
+  "source_type": "literature",
+  "source_ref": "Arthur Conan Doyle, 'The Red-Headed League' (1891)",
+  "applicable_clues": [
+    "手",
+    "指甲",
+    "皮肤",
+    "袖口"
+  ],
+  "steps": [
+    "观察手掌、指节和指甲",
+    "记录老茧、伤痕、污渍",
+    "结合袖口与配饰判断劳动类型",
+    "避免把单一线索当定论"
+  ],
+  "output_template": "手部特征 → 可能劳动/习惯 → 支持与反证 → 置信度",
+  "confidence_scale": "0.0–1.0：0.8–1.0 直接可见且证据明确；0.4–0.8 需结合常识或上下文；0.0–0.4 仅为弱线索或存在多种解释。"
+}

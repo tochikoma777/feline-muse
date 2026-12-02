@@ -1,0 +1,21 @@
+{
+  "method_id": "7a253007d6cfc38e3eda49fc8e6cfc41c7136319c1aa3c3d39abe61826e8334e",
+  "schema_version": "1",
+  "name": "阴影时间推断",
+  "source_type": "book",
+  "source_ref": "Hany Farid, Photo Forensics (2016); solar position methods",
+  "applicable_clues": [
+    "阴影",
+    "太阳角度",
+    "天空",
+    "季节"
+  ],
+  "steps": [
+    "测量阴影方向与长度",
+    "估计相机与地平面关系",
+    "结合地理位置缩小时间范围",
+    "注明纬度、日期未知带来的误差"
+  ],
+  "output_template": "阴影参数 → 太阳位置候选 → 时间范围 → 误差",
+  "confidence_scale": "0.0–1.0：0.8–1.0 直接可见且证据明确；0.4–0.8 需结合常识或上下文；0.0–0.4 仅为弱线索或存在多种解释。"
+}
