@@ -3,7 +3,7 @@
 This file provides guidance to CodeBuddy Code when working with code in this repository.
 
 > **文件名**：CODEBUDDY.md（固定，不带版本号）
-> **当前版本**：v0.5 · **对应 tag**：`—` · **生成日期**：2026-12-02
+> **当前版本**：v0.6 · **对应 tag**：`—` · **生成日期**：2026-12-02
 > **维护方**：Agent · **上游文档**：执行手册 · 设计方案
 > **标注约定**：已定 · 待实测 · 已否决 · `—` 空态
 > **本文档唯一回答的问题**：在这个仓库里干活要守什么
@@ -26,13 +26,13 @@ This file provides guidance to CodeBuddy Code when working with code in this rep
 | 跑单个测试 | `python -m pytest tests/test_docs.py::test_bootstrap_docs_complete -q` |
 | 方法 / recipe JSON 语法检查 | `python -m json.tool <文件>` |
 
-> 真实 `analyze` 从 `os.environ` 读取 `DEEPSEEK_API_KEY`；CLI 会把当前目录的 `.env` 注入环境变量，已存在的环境变量优先。`DEEPSEEK_BASE_URL` 覆盖 recipe 的 `base_url` 时参与 `config_hash`。当前 `.env` 中 key 为空。未安装包时用 `PYTHONPATH=src python -m feline_muse ...` 等价运行。`tests/test_docs.py` 只是以子进程复跑 `check_docs.py`；L0–L3 的覆盖在 `test_input/test_methods/test_inference/test_records/test_cli`。没有独立构建或 lint 步骤。`/start`、`/end` 的边界不得删。
+> 真实 `analyze` 从 `os.environ` 读取 `DEEPSEEK_API_KEY`；CLI 会把当前目录的 `.env` 注入环境变量，已存在的环境变量优先。`DEEPSEEK_BASE_URL` 覆盖 recipe 的 `base_url` 时参与 `config_hash`。当前 `.env` 已配置（不入库）。未安装包时用 `PYTHONPATH=src python -m feline_muse ...` 等价运行。`tests/test_docs.py` 只是以子进程复跑 `check_docs.py`；L0–L3 的覆盖在 `test_input/test_methods/test_inference/test_records/test_cli`。没有独立构建或 lint 步骤。`/start`、`/end` 的边界不得删。
 
 ## 1. 这个仓库是什么
 
 本地 Web 工具：上传静态图片 → 从结构化侦探方法库选方法 → 调多模态 API（默认 DeepSeek，图片能力待实测）→ 产出带依据与置信度的可核对推理链。
 
-当前实现：L0–L3 与 CLI 已落地，L4 评测、L5 Web、L6 扩展文档仍为设计；下述分层是当前代码的组织方式。
+当前实现：L0–L3 与 CLI 已落地并完成最小真实调用（响应 `deepseek-flash`）；L4 评测、L5 Web、L6 扩展文档仍为设计。
 
 架构骨架：L0 输入 → L1 方法库 → L2 推理 → L3 记录（只追加）→ L4 评测 → L5 视图 → L6 扩展。
 
@@ -99,5 +99,7 @@ CI 配置在 `.github/workflows/pr-smoke.yml`：PR 与 push 到 `main` 均运行
 
 ## 7. 空态登记
 
-- `—`：代码 tag · 阶段 2 · L4/L5 · 真实 API 实测数据 · 阶段 1 验收报告原文
-- ⚠️ 未获得：`DEEPSEEK_API_KEY`、DeepSeek 图片输入能力、模型版本、价格、固定图片集与评测指标
+- `—`：代码 tag · 阶段 2 · L4/L5 · 固定图片集与评测指标 · 阶段 1 验收报告原文
+- 已实测：DeepSeek 图片输入；请求 `deepseek-chat`，响应 `deepseek-flash`（2 次）；401 失败留痕；`.env` 已配置且不入库
+- ⚠️ 未获得：API 单价 / 计费金额、固定图片集、评测指标
+- ⚠️ 待确认：是否锁定 `deepseek-flash`（或调整 recipe 请求模型）
