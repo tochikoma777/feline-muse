@@ -1,0 +1,30 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+
+# Node（轻量前端，按需）
+node_modules/
+
+# 本地产物与运行数据
+runs/
+.env
+.env.*
+!.env.example
+
+# 归档（不入库）
+tmp/
+
+# 启动输入件（永久保留、只读，不入库；负责人 2026-12-02 裁定）
+/从0到1开发流程与规范.md
+/原始功能需求.md
+
+# 编辑器 / 系统
+.DS_Store
+*.swp
