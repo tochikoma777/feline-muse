@@ -1,7 +1,7 @@
 # 贡献指南
 
 > **文件名**：CONTRIBUTING.md（固定，不带版本号）
-> **当前版本**：v0.5 · **对应 tag**：`—` · **生成日期**：2026-12-02
+> **当前版本**：v0.6 · **对应 tag**：`v0.1.0` · **生成日期**：2026-12-02
 > **维护方**：Agent · **上游文档**：执行手册
 > **标注约定**：已定 · 待实测 · 已否决 · `—` 空态
 > **本文档唯一回答的问题**：人怎么参与、提交规范是什么
@@ -22,7 +22,7 @@ cp .env.example .env
 
 DeepSeek 凭据放本地 `.env`（已忽略，不入库）：填 `DEEPSEEK_API_KEY`；`DEEPSEEK_BASE_URL` 默认 `https://api.deepseek.com`。已存在的环境变量优先于 `.env`；不要把真实 key 写进 recipe、代码或提交。
 
-2026-12-02 实测：请求 `deepseek-chat` 返回 `deepseek-flash`，图片输入支持；API 单价、固定图片集与评测指标未获得。
+2026-12-02 实测：请求 `deepseek-chat` 返回 `deepseek-flash`，图片输入支持；负责人确认保留 `deepseek-chat` 请求别名，`deepseek-flash` 仅作实际响应记录。API 单价、固定图片集与评测指标未获得。
 
 ## 运行与测试
 

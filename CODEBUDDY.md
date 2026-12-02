@@ -3,7 +3,7 @@
 This file provides guidance to CodeBuddy Code when working with code in this repository.
 
 > **文件名**：CODEBUDDY.md（固定，不带版本号）
-> **当前版本**：v0.6 · **对应 tag**：`—` · **生成日期**：2026-12-02
+> **当前版本**：v0.7 · **对应 tag**：`v0.1.0` · **生成日期**：2026-12-02
 > **维护方**：Agent · **上游文档**：执行手册 · 设计方案
 > **标注约定**：已定 · 待实测 · 已否决 · `—` 空态
 > **本文档唯一回答的问题**：在这个仓库里干活要守什么
@@ -32,7 +32,7 @@ This file provides guidance to CodeBuddy Code when working with code in this rep
 
 本地 Web 工具：上传静态图片 → 从结构化侦探方法库选方法 → 调多模态 API（默认 DeepSeek，图片能力待实测）→ 产出带依据与置信度的可核对推理链。
 
-当前实现：L0–L3 与 CLI 已落地并完成最小真实调用（响应 `deepseek-flash`）；L4 评测、L5 Web、L6 扩展文档仍为设计。
+当前实现：L0–L3 与 CLI 已落地并完成 3 次真实调用（响应 `deepseek-flash`）；L4 评测、L5 Web、L6 扩展文档仍为设计。
 
 架构骨架：L0 输入 → L1 方法库 → L2 推理 → L3 记录（只追加）→ L4 评测 → L5 视图 → L6 扩展。
 
@@ -100,6 +100,6 @@ CI 配置在 `.github/workflows/pr-smoke.yml`：PR 与 push 到 `main` 均运行
 ## 7. 空态登记
 
 - `—`：代码 tag · 阶段 2 · L4/L5 · 固定图片集与评测指标 · 阶段 1 验收报告原文
-- 已实测：DeepSeek 图片输入；请求 `deepseek-chat`，响应 `deepseek-flash`（2 次）；401 失败留痕；`.env` 已配置且不入库
+- 已实测：DeepSeek 图片输入；请求 `deepseek-chat`，响应 `deepseek-flash`（3 次）；401 失败留痕；`.env` 已配置且不入库
 - ⚠️ 未获得：API 单价 / 计费金额、固定图片集、评测指标
-- ⚠️ 待确认：是否锁定 `deepseek-flash`（或调整 recipe 请求模型）
+- 已确认：保留 `deepseek-chat` 请求别名；`deepseek-flash` 仅作实际响应记录
