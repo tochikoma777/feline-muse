@@ -137,7 +137,7 @@ function showPreview(file) {
   image.alt = `当前分析图片：${file.name}`;
   document.getElementById("image-panel").hidden = false;
   document.getElementById("image-caption").textContent =
-    `${file.name} · ${(file.size / 1024).toFixed(1)} KB · 本地预览，不上传到第三方`;
+    `${file.name} · ${(file.size / 1024).toFixed(1)} KB · 本地预览；点击分析后图片会发送给 DeepSeek API`;
 }
 
 function clearView() {
