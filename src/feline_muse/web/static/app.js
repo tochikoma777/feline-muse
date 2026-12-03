@@ -1,10 +1,3 @@
-const SOURCE_TYPE_LABELS = {
-  literature: "文献",
-  book: "书籍",
-  paper: "论文",
-  case: "案例",
-};
-
 const state = {
   methods: [],
   methodNames: new Map(),
@@ -30,10 +23,6 @@ function formatConfidence(value) {
 
 function methodName(methodId) {
   return state.methodNames.get(methodId) || shortId(methodId);
-}
-
-function sourceTypeLabel(value) {
-  return SOURCE_TYPE_LABELS[value] || value || "未标注";
 }
 
 function colorForMethod(methodId) {
@@ -86,7 +75,7 @@ async function loadMethods() {
     document.getElementById("method"),
     state.methods,
     "method_id",
-    (method) => `${method.name} · ${sourceTypeLabel(method.source_type)}`
+    (method) => `${method.name} · ${method.source_type}`
   );
 }
 
@@ -136,8 +125,6 @@ function showPreview(file) {
   image.src = state.previewUrl;
   image.alt = `当前分析图片：${file.name}`;
   document.getElementById("image-panel").hidden = false;
-  document.getElementById("image-caption").textContent =
-    `${file.name} · ${(file.size / 1024).toFixed(1)} KB · 本地预览；点击分析后图片会发送给 DeepSeek API`;
 }
 
 function clearView() {
@@ -147,8 +134,6 @@ function clearView() {
   }
   document.getElementById("image-preview").removeAttribute("src");
   document.getElementById("image-panel").hidden = true;
-  document.getElementById("summary-panel").hidden = true;
-  document.getElementById("summary-content").replaceChildren();
   document.getElementById("claims-list").replaceChildren(el("li", "empty", "还没有结果。"));
   document.getElementById("coverage-chart").replaceChildren(
     el("p", "empty", "还没有结果。")
@@ -156,44 +141,8 @@ function clearView() {
   document.getElementById("confidence-chart").replaceChildren(
     el("p", "empty", "还没有结果。")
   );
-  document.getElementById("record-meta").textContent = "";
-  document.getElementById("record-meta").removeAttribute("title");
   document.getElementById("image").value = "";
-  setStatus("已清空当前分析视图；runs/ 记录未删除。", "");
-}
-
-function renderSummary(view) {
-  const panel = document.getElementById("summary-panel");
-  const content = document.getElementById("summary-content");
-  content.replaceChildren();
-  if (!view.claims.length) {
-    panel.hidden = true;
-    return;
-  }
-  const sorted = [...view.claims].sort((a, b) => b.confidence - a.confidence);
-  const top = sorted.slice(0, 3);
-  content.append(el("p", "summary-lead", `置信度最高的线索：${top[0].text}`));
-  if (top.length > 1) {
-    content.append(el("p", "summary-subtitle", "其他较高置信度线索："));
-    const list = el("ol", "summary-list");
-    for (const claim of top.slice(1)) {
-      const item = el("li");
-      item.append(
-        el("span", "summary-text", claim.text),
-        el("span", "summary-confidence", `置信度 ${formatConfidence(claim.confidence)}`)
-      );
-      list.append(item);
-    }
-    content.append(list);
-  }
-  content.append(
-    el(
-      "p",
-      "fine-print",
-      `共 ${view.claims.length} 条 claims；按模型自报置信度排序摘录，不新增判断，也不是事实定论。`
-    )
-  );
-  panel.hidden = false;
+  setStatus("已清空当前分析视图。", "");
 }
 
 function renderClaims(view) {
@@ -216,7 +165,7 @@ function renderClaims(view) {
       el(
         "p",
         "claim-meta",
-        `方法 ${methodName(claim.method_id)} · observation ${shortId(claim.observation_id)} · claim ${claim.claim_index}`
+        `方法 ${methodName(claim.method_id)} · claim ${claim.claim_index}`
       )
     );
     list.append(item);
@@ -311,7 +260,6 @@ function renderReviewPanel() {
     "置信度完整率": "confidence 合法的 claims ÷ claims 总数",
     "人工核对命中率": "hit ÷ 已核对 claims（hit + miss）",
     "模型实际响应": "API 实际返回的模型名",
-    "Run ID": "Run Record 的 content hash，前 8 位",
   };
   const rows = [
     ["图片集", `${run.dataset_id} v${run.dataset_version}`],
@@ -322,7 +270,6 @@ function renderReviewPanel() {
     ["置信度完整率", metricText(metrics.confidence_completeness_rate)],
     ["人工核对命中率", metricText(metrics.manual_hit_rate)],
     ["模型实际响应", (run.model_observed || []).join(", ") || "未获得"],
-    ["Run ID", shortId(run.run_id)],
   ];
   for (const [label, value] of rows) {
     const dt = el("dt", "", label);
@@ -331,19 +278,9 @@ function renderReviewPanel() {
       dt.title = definitions[label];
       dd.title = definitions[label];
     }
-    if (label === "Run ID") {
-      dd.title = run.run_id;
-    }
     list.append(dt, dd);
   }
-  container.append(
-    list,
-    el(
-      "p",
-      "field-hint",
-      "每图 claims 数=平均线索数；依据可追溯率=有依据且血缘完整的占比；置信度完整率=confidence 合法的占比；人工命中率=已核对 claims 中 hit 的占比。以上都不是事实正确率。"
-    )
-  );
+  container.append(list);
 }
 
 async function loadLatestEvaluation() {
@@ -358,17 +295,13 @@ async function loadLatestEvaluation() {
 }
 
 function renderView(view, record) {
-  renderSummary(view);
   renderClaims(view);
   renderCoverage(view);
   renderConfidence(view);
   renderReviewPanel();
-  const meta = document.getElementById("record-meta");
-  meta.textContent = `observation_id: ${shortId(record.observation_id)}… · view_id: ${shortId(view.view_id)}…`;
-  meta.title = `observation_id: ${record.observation_id}\nview_id: ${view.view_id}`;
   const status = record.status === "success" ? "完成" : "失败";
   setStatus(
-    `${status} · observation ${shortId(record.observation_id)} · ${record.claims.length} 条 claims`,
+    `${status} · ${record.claims.length} 条 claims`,
     record.status === "success" ? "ok" : "error"
   );
   if (record.status !== "success" && record.error) {
