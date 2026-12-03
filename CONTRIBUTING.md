@@ -1,7 +1,7 @@
 # 贡献指南
 
 > **文件名**：CONTRIBUTING.md（固定，不带版本号）
-> **当前版本**：v0.6 · **对应 tag**：`v0.1.0` · **生成日期**：2026-12-02
+> **当前版本**：v0.8 · **对应 tag**：`v0.2.0` · **生成日期**：2026-12-03
 > **维护方**：Agent · **上游文档**：执行手册
 > **标注约定**：已定 · 待实测 · 已否决 · `—` 空态
 > **本文档唯一回答的问题**：人怎么参与、提交规范是什么
@@ -31,14 +31,24 @@ DeepSeek 凭据放本地 `.env`（已忽略，不入库）：填 `DEEPSEEK_API_K
 python tests/check_docs.py
 
 # 全部 pytest 测试
-python -m pytest tests/ -q
+.venv/bin/python -m pytest tests/ -q
 
 # 单个测试
-python -m pytest tests/test_docs.py::test_bootstrap_docs_complete -q
+.venv/bin/python -m pytest tests/test_docs.py::test_bootstrap_docs_complete -q
 
 # 列出方法；分析图片（读取 .env）
 feline-muse list-methods
 feline-muse analyze --image <图片路径> --method <method_id> --recipe recipes/deepseek-default.json
+
+# 固定图片集评测（L4）
+feline-muse evaluate --dataset datasets/fixed-set-v1/manifest.json \
+  --method <method_id> --recipe recipes/deepseek-default.json
+
+# 用人工核对 CSV 复算既有 Run Record（不重新调 API）
+feline-muse report --run <run_id> --review <csv>
+
+# 本地 Web（L5，默认 127.0.0.1:8765）
+feline-muse web
 ```
 
 当前没有独立构建或 lint 步骤；安装用 `pip install -e '.[test]'`。
@@ -47,6 +57,8 @@ feline-muse analyze --image <图片路径> --method <method_id> --recipe recipes
 
 - 测试全绿 + 真实运行证据非空（不是单测冒充）+ 失败保留 + 口径分列。
 - 本地 HTTP stub 只验证管线，不作为 API 能力或指标证据；真实 API 证据需 `DEEPSEEK_API_KEY`。
+- 固定集评测需真实 Run Record；人工核对未完成时人工命中率写 `N/A`，不写 0 或 100%。
+- Web 冒烟区分「HTTP 冒烟」与「真实浏览器渲染」；本机无浏览器时如实写未验证。
 - 部分 / 未达必须写原因与再评估信号；未做到与做到了分开写。
 - 外部参考不作为验收门槛；实测后回填并划掉未获得项。
 - 待确认项 ≤1。
@@ -68,6 +80,12 @@ feline-muse analyze --image <图片路径> --method <method_id> --recipe recipes
 - 内容寻址与 `canonical_json` 定义见 `docs/设计方案.md` §3；相同 ID 且完整 payload 相同则幂等返回，相同 ID 不同 payload 报冲突，不覆盖。
 - 冒烟：`tests/test_method_corpus.py` 覆盖全部已登记方法，验证字段齐全、枚举合法、JSON 可解析与 ID 可重算；新增方法如需特殊行为，再加针对性测试。
 - 完整契约见 `docs/设计方案.md` §3.1。
+
+阶段 2 扩展落点：
+
+- 固定图片集：`datasets/fixed-set-v1/`（`manifest.json`、8 张 CC0 合成图、`manual-review.csv`），生成器 `tools/generate_fixed_set.py`；改图后用生成器重算哈希，不手改 manifest。
+- L4 评测：`src/feline_muse/evaluation/`；改指标或 Run Record 跑 `tests/test_evaluation.py`。
+- L5 Web：`src/feline_muse/web/`（stdlib HTTP + 原生 HTML / CSS / JS）；改上传或路由跑 `tests/test_web.py`，视图派生跑 `tests/test_view.py`。
 
 ## 文档分工
 
