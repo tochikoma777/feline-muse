@@ -71,27 +71,6 @@ body {
   font-style: italic;
 }
 
-.tagline-source {
-  margin: 2px 0 0;
-  color: var(--muted);
-  font-size: 0.8rem;
-  letter-spacing: 0.02em;
-}
-
-.details-panel summary {
-  cursor: pointer;
-  font-weight: 650;
-  font-size: 1.02rem;
-}
-
-.details-panel[open] summary {
-  margin-bottom: 12px;
-}
-
-.details-panel .question {
-  margin-top: 0;
-}
-
 .layout {
   max-width: 1200px;
   margin: 0 auto;
@@ -232,8 +211,6 @@ input[type="range"] {
   object-fit: contain;
 }
 
-.image-preview {
-
 .status {
   min-height: 1.4em;
   margin: 12px 0 0;
@@ -354,27 +331,6 @@ input[type="range"] {
   font-size: 0.82rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
-}
-
-.metric-list {
-  display: grid;
-  grid-template-columns: minmax(110px, auto) 1fr;
-  gap: 8px 16px;
-  margin: 0;
-}
-
-.metric-list dt {
-  color: var(--muted);
-  font-size: 0.88rem;
-}
-
-.metric-list dd {
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-}
-
-.metric-list dd.na {
-  color: var(--muted);
 }
 
 .empty {

@@ -2,7 +2,6 @@ const state = {
   methods: [],
   methodNames: new Map(),
   recipes: [],
-  latestRun: null,
   previewUrl: null,
 };
 
@@ -233,72 +232,10 @@ function renderConfidence(view) {
   container.append(el("p", "fine-print", `共 ${view.claims.length} 条 claims`));
 }
 
-function metricText(metric) {
-  if (!metric) return "N/A";
-  if (metric.value === null) return `N/A（${metric.numerator}/${metric.denominator}）`;
-  return `${metric.display}（${metric.numerator}/${metric.denominator}）`;
-}
-
-function renderReviewPanel() {
-  const container = document.getElementById("review-panel");
-  container.replaceChildren();
-  const run = state.latestRun;
-  if (!run) {
-    container.append(
-      el("p", "empty", "还没有评测记录；人工核对命中率记为 N/A。先跑一轮固定图片集评测。")
-    );
-    return;
-  }
-  const metrics = run.metrics || {};
-  const list = el("dl", "metric-list");
-  const definitions = {
-    "图片集": "固定图片集的 id 与版本",
-    "图片数": "固定图片集包含的图片数",
-    "运行": "成功 / 失败的 observation 数",
-    "每图 claims 数": "claims 总数 ÷ 图片数",
-    "依据可追溯率": "有依据且血缘完整的 claims ÷ claims 总数",
-    "置信度完整率": "confidence 合法的 claims ÷ claims 总数",
-    "人工核对命中率": "hit ÷ 已核对 claims（hit + miss）",
-    "模型实际响应": "API 实际返回的模型名",
-  };
-  const rows = [
-    ["图片集", `${run.dataset_id} v${run.dataset_version}`],
-    ["图片数", `${run.image_count}`],
-    ["运行", `${run.success_count} 成功 / ${run.failure_count} 失败`],
-    ["每图 claims 数", metricText(metrics.claims_per_image)],
-    ["依据可追溯率", metricText(metrics.evidence_traceability_rate)],
-    ["置信度完整率", metricText(metrics.confidence_completeness_rate)],
-    ["人工核对命中率", metricText(metrics.manual_hit_rate)],
-    ["模型实际响应", (run.model_observed || []).join(", ") || "未获得"],
-  ];
-  for (const [label, value] of rows) {
-    const dt = el("dt", "", label);
-    const dd = el("dd", value === "N/A" ? "na" : "", value);
-    if (definitions[label]) {
-      dt.title = definitions[label];
-      dd.title = definitions[label];
-    }
-    list.append(dt, dd);
-  }
-  container.append(list);
-}
-
-async function loadLatestEvaluation() {
-  try {
-    const data = await fetchJson("/api/evaluations/latest");
-    state.latestRun = data.available ? data.run : null;
-    renderReviewPanel();
-  } catch (error) {
-    const container = document.getElementById("review-panel");
-    container.replaceChildren(el("p", "empty", `评测记录读取失败：${error.message}`));
-  }
-}
-
 function renderView(view, record) {
   renderClaims(view);
   renderCoverage(view);
   renderConfidence(view);
-  renderReviewPanel();
   const status = record.status === "success" ? "完成" : "失败";
   setStatus(
     `${status} · ${record.claims.length} 条 claims`,
@@ -369,5 +306,4 @@ document.addEventListener("DOMContentLoaded", async () => {
   } catch (error) {
     setStatus(`recipe 加载失败：${error.message}`, "error");
   }
-  await loadLatestEvaluation();
 });

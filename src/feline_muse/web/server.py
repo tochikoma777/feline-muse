@@ -223,15 +223,6 @@ class FelineMuseHandler(BaseHTTPRequestHandler):
             if path == "/api/recipes":
                 self._send_json(HTTPStatus.OK, self._recipes_payload())
                 return
-            if path == "/api/evaluations/latest":
-                from ..evaluation.store import EvaluationStore
-
-                run = EvaluationStore(self.server.config.runs_dir).latest()
-                if run is None:
-                    self._send_json(HTTPStatus.OK, {"available": False})
-                else:
-                    self._send_json(HTTPStatus.OK, {"available": True, "run": run})
-                return
             if path.startswith("/api/observations/"):
                 observation_id = path[len("/api/observations/") :]
                 if not HEX64.fullmatch(observation_id):

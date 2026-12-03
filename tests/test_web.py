@@ -281,10 +281,10 @@ def test_missing_api_key_returns_503(web_env, monkeypatch) -> None:
         thread.join(timeout=2)
 
 
-def test_evaluations_latest_is_empty_without_runs(server) -> None:
+def test_evaluations_latest_is_not_exposed(server) -> None:
     base, _method, _runs = server
 
     status, data = _get_json(base, "/api/evaluations/latest")
 
-    assert status == 200
-    assert data == {"available": False}
+    assert status == 404
+    assert "error" in data
