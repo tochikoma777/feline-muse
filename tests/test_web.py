@@ -159,6 +159,10 @@ def test_index_and_static_assets(server) -> None:
         assert "handleSubmit" in response.read().decode("utf-8")
     with urllib.request.urlopen(base + "/static/style.css", timeout=5) as response:
         assert response.status == 200
+    with urllib.request.urlopen(base + "/static/logo.png", timeout=5) as response:
+        assert response.status == 200
+        assert response.headers.get_content_type() == "image/png"
+    assert "/static/logo.png" in html
 
     status, _data = _get_json(base, "/static/missing.js")
     assert status == 404

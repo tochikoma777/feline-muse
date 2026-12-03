@@ -4,12 +4,18 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Feline Muse · 观察推理</title>
+    <link rel="icon" href="/static/logo.png" type="image/png" />
     <link rel="stylesheet" href="/static/style.css" />
   </head>
   <body>
     <header class="site-header">
-      <h1>Feline Muse</h1>
-      <p>上传静态图片，选一种侦探方法，得到带依据与置信度的可核对推理链。</p>
+      <div class="brand">
+        <img class="brand-logo" src="/static/logo.png" alt="Feline Muse" width="72" height="72" />
+        <div>
+          <h1>Feline Muse</h1>
+          <p>上传静态图片，选一种侦探方法，得到带依据与置信度的可核对推理链。</p>
+        </div>
+      </div>
     </header>
 
     <main class="layout">
@@ -26,6 +32,7 @@
             <select id="method" name="method_id" required>
               <option value="">加载中…</option>
             </select>
+            <span class="field-hint">来源类型：文献 / 书籍 / 论文 / 案例，仅标注方法出处，不改变推理。</span>
           </label>
 
           <label>
@@ -35,32 +42,71 @@
             </select>
           </label>
 
-          <div class="two-up">
-            <label>
-              temperature
-              <input id="temperature" name="temperature" type="number" min="0" max="2" step="0.1" />
-            </label>
-            <label>
-              max_tokens
-              <input id="max_tokens" name="max_tokens" type="number" min="1" step="1" />
-            </label>
+          <div class="slider-field">
+            <div class="slider-head">
+              <span>temperature</span>
+              <output id="temperature-value">0.2</output>
+            </div>
+            <input
+              id="temperature"
+              name="temperature"
+              type="range"
+              min="0"
+              max="2"
+              step="0.1"
+              value="0.2"
+            />
+            <p class="field-hint">控制输出随机性：越低越稳定保守，越高越发散。</p>
           </div>
 
-          <button id="analyze-button" type="submit">分析</button>
+          <div class="slider-field">
+            <div class="slider-head">
+              <span>max_tokens</span>
+              <output id="max_tokens-value">1200</output>
+            </div>
+            <input
+              id="max_tokens"
+              name="max_tokens"
+              type="range"
+              min="128"
+              max="4096"
+              step="64"
+              value="1200"
+            />
+            <p class="field-hint">单次响应最多生成的 token 数；越大输出可更长，成本与延迟更高。</p>
+          </div>
+
+          <div class="form-actions">
+            <button id="analyze-button" type="submit">分析</button>
+            <button id="clear-button" class="secondary" type="button">清空视图</button>
+          </div>
           <p id="status" class="status" role="status" aria-live="polite"></p>
         </form>
         <p class="fine-print">
-          仅在本机运行；凭据只在服务端从环境变量读取，不会发送到浏览器。
+          仅在本机运行；凭据只在服务端从环境变量读取，不会发送到浏览器。清空只重置当前分析视图，不删除 runs/ 记录。
         </p>
       </section>
 
       <section class="results" aria-label="分析结果">
+        <article id="image-panel" class="panel image-panel" hidden>
+          <h2>当前分析图片</h2>
+          <img id="image-preview" class="image-preview" alt="当前分析的图片" />
+          <p id="image-caption" class="fine-print"></p>
+        </article>
+
+        <article id="summary-panel" class="panel" hidden>
+          <h2>汇总结论</h2>
+          <p class="question">基于本图 claims 的排序摘录，不新增判断，也不是事实定论。</p>
+          <div id="summary-content"></div>
+        </article>
+
         <article class="panel" aria-labelledby="claims-title">
           <h2 id="claims-title">推理链</h2>
           <p class="question">这张图得出了哪些推理、各自依据与置信度是什么？</p>
           <ol id="claims-list" class="claims-list">
             <li class="empty">还没有结果。</li>
           </ol>
+          <p id="record-meta" class="record-meta"></p>
         </article>
 
         <article class="panel" aria-labelledby="coverage-title">
@@ -77,6 +123,9 @@
           <div id="confidence-chart" class="bar-chart">
             <p class="empty">还没有结果。</p>
           </div>
+          <p class="field-hint">
+            置信度是模型自报，不是校准概率；分布只用于比较本图 claims 的相对可信度。
+          </p>
         </article>
 
         <article class="panel" aria-labelledby="review-title">
@@ -85,6 +134,9 @@
           <div id="review-panel" class="review-panel">
             <p class="empty">还没有评测记录；人工核对命中率记为 N/A。</p>
           </div>
+          <p class="field-hint">
+            指标衡量完整度、可追溯性与人工命中，不是事实正确率；人工命中率只统计已核对 claims。
+          </p>
         </article>
       </section>
     </main>

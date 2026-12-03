@@ -47,6 +47,23 @@ body {
   color: var(--muted);
 }
 
+.brand {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.brand-logo {
+  width: 72px;
+  height: 72px;
+  flex: none;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: #fff;
+  object-fit: cover;
+  box-shadow: var(--shadow);
+}
+
 .layout {
   max-width: 1200px;
   margin: 0 auto;
@@ -129,6 +146,124 @@ button:hover:not(:disabled) {
 button:disabled {
   cursor: progress;
   opacity: 0.65;
+}
+
+.form-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.form-actions button {
+  margin-top: 0;
+}
+
+button.secondary {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+button.secondary:hover:not(:disabled) {
+  background: #f1ece3;
+}
+
+.slider-field {
+  margin-top: 16px;
+}
+
+.slider-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.slider-head output {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.field-hint {
+  display: block;
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.image-preview {
+  display: block;
+  max-width: 100%;
+  max-height: 420px;
+  margin-top: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #f6f1e8;
+  object-fit: contain;
+}
+
+.record-meta {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
+}
+
+.summary-lead {
+  margin: 0 0 10px;
+  padding: 12px 14px;
+  border-left: 4px solid var(--blue);
+  background: #f2f6fc;
+  border-radius: 0 10px 10px 0;
+  font-weight: 600;
+}
+
+.summary-subtitle {
+  margin: 10px 0 6px;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.summary-list {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+}
+
+.summary-list li {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.summary-text {
+  flex: 1;
+}
+
+.summary-confidence {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .status {
