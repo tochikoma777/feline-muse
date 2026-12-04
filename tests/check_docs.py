@@ -118,7 +118,6 @@ HEADER_DOCS = [
     "docs/记录/功能总览.md",
     "docs/记录/验收报告/README.md",
     "CODEBUDDY.md",
-    "README.md",
     "CONTRIBUTING.md",
     "CHANGELOG.md",
 ]
