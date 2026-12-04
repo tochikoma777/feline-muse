@@ -3,7 +3,7 @@
 This file provides guidance to CodeBuddy Code when working with code in this repository.
 
 > **文件名**：CODEBUDDY.md（固定，不带版本号）
-> **当前版本**：v1.2 · **对应 tag**：`v0.2.0` · **生成日期**：2026-12-03
+> **当前版本**：v1.3 · **对应 tag**：`v0.2.0` · **生成日期**：2026-12-04
 > **维护方**：Agent · **上游文档**：执行手册 · 设计方案
 > **标注约定**：已定 · 待实测 · 已否决 · `—` 空态
 > **本文档唯一回答的问题**：在这个仓库里干活要守什么
@@ -31,7 +31,9 @@ This file provides guidance to CodeBuddy Code when working with code in this rep
 | 跑单个测试 | `.venv/bin/python -m pytest tests/test_docs.py::test_bootstrap_docs_complete -q` |
 | 方法 / recipe JSON 语法检查 | `python -m json.tool <文件>` |
 
-> `python tests/check_docs.py` 只用标准库，系统 Python 可直接跑；pytest 需要项目 venv——未激活时用 `.venv/bin/python`，否则可能命中未安装 pytest 的系统解释器。真实 `analyze` 从 `os.environ` 读取 `DEEPSEEK_API_KEY`；CLI 会把当前目录的 `.env` 注入环境变量，已存在的环境变量优先；`list-methods` 与 `report` 在加载 `.env` 前返回，不需要凭据。`DEEPSEEK_BASE_URL` 覆盖 recipe 的 `base_url` 时参与 `config_hash`。当前 `.env` 已配置（不入库）。未安装包时用 `PYTHONPATH=src python -m feline_muse ...` 等价运行。`analyze` / `evaluate` 都支持 `--methods-dir` / `--runs-dir`，`evaluate` 另有 `--dataset` / `--review`；`report` 用既有 Run Record + 人工核对 CSV 复算，不调 API，支持 `--runs-dir`；`web` 支持 `--host` / `--port` / `--methods-dir` / `--recipes-dir` / `--runs-dir`。L4 Run Record 写 `runs/evaluations/<run_id>.json`，核对模板为同名 `-review.csv`；Web 默认只绑 `127.0.0.1`，凭据只在服务端读取。`tests/test_docs.py` 只是以子进程复跑 `check_docs.py`；L0–L5 的覆盖在 `test_input/test_methods/test_inference/test_records/test_cli/test_evaluation/test_view/test_web`，共享夹具在 `tests/helpers.py`。没有独立构建或 lint 步骤。`/start`、`/end` 的边界不得删。
+> `python tests/check_docs.py` 只用标准库，系统 Python 可直接跑；pytest 需要项目 venv——未激活时用 `.venv/bin/python`，否则可能命中未安装 pytest 的系统解释器。真实 `analyze` 从 `os.environ` 读取 `DEEPSEEK_API_KEY`；CLI 会把当前目录的 `.env` 注入环境变量，已存在的环境变量优先；`list-methods` 与 `report` 在加载 `.env` 前返回，不需要凭据。`DEEPSEEK_BASE_URL` 覆盖 recipe 的 `base_url` 时参与 `config_hash`。当前 `.env` 已配置（不入库）。未安装包时用 `PYTHONPATH=src python -m feline_muse ...` 等价运行。`analyze` / `evaluate` 都支持 `--methods-dir` / `--runs-dir`，`evaluate` 另有 `--dataset` / `--review`；`report` 用既有 Run Record + 人工核对 CSV 复算，不调 API，支持 `--runs-dir`；`web` 支持 `--host` / `--port` / `--methods-dir` / `--recipes-dir` / `--runs-dir`。L4 Run Record 写 `runs/evaluations/<run_id>.json`，核对模板为同名 `-review.csv`；Web 默认只绑 `127.0.0.1`，凭据只在服务端读取。`tests/test_docs.py` 只是以子进程复跑 `check_docs.py`；L0–L5 的覆盖在 `test_input/test_methods/test_inference/test_records/test_cli/test_evaluation/test_view/test_web`，env 注入在 `test_dotenv`，共享夹具在 `tests/helpers.py`。没有独立构建或 lint 步骤。`/start`、`/end` 的边界不得删。
+
+> 开工唯一入口是 `/start`（`.codebuddy/commands/start.md`）：读 `docs/状态.md` → 解析 `docs/任务卡/` 中阶段编号最大且未完成的卡；无卡或挂起则停下上报，不自行设计下一阶段。当前 `docs/任务卡/` 为空（阶段 4 未开始），历史卡归档在 `tmp/任务卡-*.md`。
 
 ## 1. 这个仓库是什么
 
@@ -116,6 +118,7 @@ This file provides guidance to CodeBuddy Code when working with code in this rep
 | `src/feline_muse/inference/` | `tests/test_inference.py`（真实 API 能力仍需凭据实测） |
 | `src/feline_muse/records/` | `tests/test_records.py` |
 | `src/feline_muse/cli.py` / `analyze.py` | `tests/test_cli.py` |
+| `src/feline_muse/dotenv.py` | `tests/test_dotenv.py` |
 | `src/feline_muse/evaluation/` | `tests/test_evaluation.py` |
 | `src/feline_muse/web/` | `tests/test_view.py`、`tests/test_web.py` |
 | `datasets/fixed-set-v1/` / `tools/generate_fixed_set.py` | `tests/test_evaluation.py`（哈希、规模、N/A） |
@@ -150,11 +153,11 @@ L4/L5 的硬约束：
 
 `tests/check_docs.py` 校验必需路径与登记文档的文档头八要素：文件名、当前版本、对应 tag、生成日期、维护方、上游文档、标注约定、唯一回答的问题。编辑已登记文档时保留这些字段。
 
-仓库根的两个输入件 `从0到1开发流程与规范.md`、`原始功能需求.md` 被 `.gitignore` 忽略、未入库：只读，不要编辑、移动或提交。本地校验要求它们存在；CI 模式（`CI` 环境变量）跳过，避免全新 clone 失败。
+仓库根的两个输入件 `从0到1开发流程与规范.md`、`原始功能需求.md` 被 `.gitignore` 忽略、未入库：本地校验要求它们存在，CI 模式（`CI` 环境变量）跳过，避免全新 clone 失败。`原始功能需求.md` 是负责人只读原件，不要编辑、移动或提交；`从0到1开发流程与规范.md` 由负责人 + Agent 维护，负责人 2026-12-04 明确授权 Agent 受控更新（升小版本、同步正文，不写具体项目历史数字），但仍不入库。
 
 CI 配置在 `.github/workflows/pr-smoke.yml`：PR 与 push 到 `main` 均运行文档校验和 pytest，不调外部 API；当前本地分支为 `master`，单独 push 不会触发，开会话时以 PR 为准。CI 以最低支持版本 Python 3.11 运行；项目支持范围见 `docs/设计方案.md` §8。
 
-工程配置：`pyproject.toml` 用 src 布局（`[tool.setuptools.packages.find] where = ["src"]`），pytest 设 `pythonpath = ["src"]`，控制台入口为 `feline-muse = feline_muse.cli:main`，Web 静态文件通过 `[tool.setuptools.package-data]` 打包。`CODEBUDDY.md` 本身在 `tests/check_docs.py` 的 `HEADER_DOCS` 中，编辑时必须保留八要素文档头；固定集、evaluation、web、tools 与新增测试已登记在 `REQUIRED_PATHS`。
+工程配置：`pyproject.toml` 用 src 布局（`[tool.setuptools.packages.find] where = ["src"]`），pytest 设 `pythonpath = ["src"]`，控制台入口为 `feline-muse = feline_muse.cli:main`，Web 静态文件通过 `[tool.setuptools.package-data]` 打包。`CODEBUDDY.md` 本身在 `tests/check_docs.py` 的 `HEADER_DOCS` 中，编辑时必须保留八要素文档头；`/init` 可能重新生成本文件（见 `.codebuddy/commands/start.md` 第 2 步），重新生成后须按 §1.2、§3、§4 补回不变量、红线与模块地图；固定集、evaluation、web、tools、新增测试与两份 Web 截图已登记在 `REQUIRED_PATHS`；`tmp/` 是被忽略的本地归档，不得列入必需路径（2026-12-04 已移除，避免全新 clone 的 CI 门禁失败）。
 
 ## 7. 空态登记
 
@@ -163,3 +166,5 @@ CI 配置在 `.github/workflows/pr-smoke.yml`：PR 与 push 到 `main` 均运行
 - 已实测：人工核对 41/41 hit（100%），补核对 Run Record `9e0359c4...`；浏览器实测通过；固定集结果不进入单图 UI
 - ⚠️ 未获得：L4 实际 usage / 账单金额；API 单价已查（见 `docs/记录/成本预算.md`）
 - 已确认：保留 `deepseek-chat` 请求别名；`deepseek-flash` 仅作实际响应记录；固定集为 8 张 CC0 合成图，仅验证管线，不是满意度基准
+- 已获得（2026-12-04）：当前单图三图 UI 浏览器截图 `docs/记录/截图/阶段-3-web-三图-2026-12-04.jpeg`；「三图 UI 未重截图」遗留项闭合；本地 `check_docs` 82 路径 / 16 文档头，CI 模式 80 路径
+- 已修复（2026-12-04）：`tests/check_docs.py` 不再要求被忽略的 `tmp/`，全新 clone 的 CI 文档门禁可通过；本轮为纯文档 / 测试级刷新，不打 tag
