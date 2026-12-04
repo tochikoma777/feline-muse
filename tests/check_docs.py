@@ -8,6 +8,7 @@ CI 会跳过未入库的负责人输入件，避免全新 clone 因只读输入�
 
 from pathlib import Path
 import os
+import re
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -46,7 +47,6 @@ REQUIRED_PATHS = [
     ".codebuddy/commands/end.md",
     ".github/workflows/pr-smoke.yml",
     "tests/check_docs.py",
-    "tmp",
     "pyproject.toml",
     ".env.example",
     "src/feline_muse/__init__.py",
@@ -88,6 +88,7 @@ REQUIRED_PATHS = [
     "datasets/fixed-set-v1/manual-review.csv",
     "tools/generate_fixed_set.py",
     "docs/记录/截图/阶段-2-web-smoke-2026-12-03.jpeg",
+    "docs/记录/截图/阶段-3-web-三图-2026-12-04.jpeg",
     "methods",
     "tests/helpers.py",
     "tests/test_dotenv.py",
@@ -152,7 +153,15 @@ def main() -> int:
         if not path.is_file():
             continue  # 缺失已由 REQUIRED_PATHS 报告
         text = path.read_text(encoding="utf-8", errors="replace")
-        missing = [m for m in HEADER_MARKERS if m not in text]
+        fields = []
+        for line in text.splitlines()[:15]:
+            if not line.startswith("> "):
+                continue
+            fields.extend(
+                field.removeprefix("本文档")
+                for field in re.findall(r"\*\*([^*]+)\*\*", line)
+            )
+        missing = [marker for marker in HEADER_MARKERS if marker not in fields]
         if missing:
             failures.append(f"文档头缺要素: {rel} -> {', '.join(missing)}")
 
