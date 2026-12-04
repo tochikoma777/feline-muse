@@ -3,7 +3,7 @@
 This file provides guidance to CodeBuddy Code when working with code in this repository.
 
 > **文件名**：CODEBUDDY.md（固定，不带版本号）
-> **当前版本**：v1.4 · **对应 tag**：`v0.2.0` · **生成日期**：2026-12-04
+> **当前版本**：v1.5 · **对应 tag**：`v0.2.0` · **生成日期**：2026-12-04
 > **维护方**：Agent · **上游文档**：执行手册 · 设计方案
 > **标注约定**：已定 · 待实测 · 已否决 · `—` 空态
 > **本文档唯一回答的问题**：在这个仓库里干活要守什么
@@ -157,7 +157,7 @@ L4/L5 的硬约束：
 
 CI 配置在 `.github/workflows/pr-smoke.yml`：PR 与 push 到 `main` 均运行文档校验和 pytest，不调外部 API；本地 `master` 已跟踪 `origin/main`（远端 `https://github.com/tochikoma777/feline-muse.git`），push 到 `main` 会触发 CI，PR 同样触发。2026-12-04 首次 push 的 CI run `47353191597` 成功。CI 以最低支持版本 Python 3.11 运行；项目支持范围见 `docs/设计方案.md` §8。
 
-工程配置：`pyproject.toml` 用 src 布局（`[tool.setuptools.packages.find] where = ["src"]`），pytest 设 `pythonpath = ["src"]`，控制台入口为 `feline-muse = feline_muse.cli:main`，Web 静态文件通过 `[tool.setuptools.package-data]` 打包。`CODEBUDDY.md` 本身在 `tests/check_docs.py` 的 `HEADER_DOCS` 中，编辑时必须保留八要素文档头；`/init` 可能重新生成本文件（见 `.codebuddy/commands/start.md` 第 2 步），重新生成后须按 §1.2、§3、§4 补回不变量、红线与模块地图；固定集、evaluation、web、tools、新增测试与两份 Web 截图已登记在 `REQUIRED_PATHS`；`tmp/` 是被忽略的本地归档，不得列入必需路径（2026-12-04 已移除，避免全新 clone 的 CI 门禁失败）。
+工程配置：`pyproject.toml` 用 src 布局（`[tool.setuptools.packages.find] where = ["src"]`），pytest 设 `pythonpath = ["src"]`，控制台入口为 `feline-muse = feline_muse.cli:main`，Web 静态文件通过 `[tool.setuptools.package-data]` 打包。`CODEBUDDY.md` 本身在 `tests/check_docs.py` 的 `HEADER_DOCS` 中，编辑时必须保留八要素文档头；`/init` 可能重新生成本文件（见 `.codebuddy/commands/start.md` 第 2 步），重新生成后须按 §1.2、§3、§4 补回不变量、红线与模块地图；固定集、evaluation、web、tools、新增测试与两份 Web 截图已登记在 `REQUIRED_PATHS`；`tmp/` 是被忽略的本地归档，不得列入必需路径（2026-12-04 已移除，避免全新 clone 的 CI 门禁失败）。`README.md` 是用户向交付件，不在 `HEADER_DOCS` 中，版本与 tag 由 `docs/文档维护日志.md` 跟踪。
 
 ## 7. 空态登记
 
@@ -166,5 +166,5 @@ CI 配置在 `.github/workflows/pr-smoke.yml`：PR 与 push 到 `main` 均运行
 - 已实测：人工核对 41/41 hit（100%），补核对 Run Record `9e0359c4...`；浏览器实测通过；固定集结果不进入单图 UI
 - ⚠️ 未获得：L4 实际 usage / 账单金额；API 单价已查（见 `docs/记录/成本预算.md`）
 - 已确认：保留 `deepseek-chat` 请求别名；`deepseek-flash` 仅作实际响应记录；固定集为 8 张 CC0 合成图，仅验证管线，不是满意度基准
-- 已获得（2026-12-04）：当前单图三图 UI 浏览器截图 `docs/记录/截图/阶段-3-web-三图-2026-12-04.jpeg`；「三图 UI 未重截图」遗留项闭合；本地 `check_docs` 82 路径 / 16 文档头，CI 模式 80 路径
+- 已获得（2026-12-04）：当前单图三图 UI 浏览器截图 `docs/记录/截图/阶段-3-web-三图-2026-12-04.jpeg`；「三图 UI 未重截图」遗留项闭合；本地 `check_docs` 82 路径 / 15 文档头，CI 模式 80 路径（README 为用户向交付件，已移出 `HEADER_DOCS`）
 - 已修复（2026-12-04）：`tests/check_docs.py` 不再要求被忽略的 `tmp/`，全新 clone 的 CI 文档门禁可通过；本轮为纯文档 / 测试级刷新，不打 tag

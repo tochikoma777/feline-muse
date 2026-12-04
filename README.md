@@ -1,128 +1,340 @@
 # Feline Muse（福尔喵斯）
 
-> **文件名**：README.md（固定，不带版本号）
-> **当前版本**：v1.1 · **对应 tag**：`v0.2.0` · **生成日期**：2026-12-04
-> **维护方**：Agent · **上游文档**：设计方案 · 执行手册
-> **标注约定**：已定 · 待实测 · 已否决 · `—` 空态
-> **本文档唯一回答的问题**：人怎么安装、怎么跑、怎么贡献
+<p align="center">
+  <img src="src/feline_muse/web/static/logo.png" alt="Feline Muse" width="120">
+</p>
 
-灵感来自福尔摩斯的开源观察推理工具：上传静态图片，从结构化侦探方法库选择方法，经多模态 API 产出带依据与置信度的可核对推理链，帮助使用者练习福尔摩斯式观察推理。
+<p align="center"><strong>看见，不等于观察。</strong></p>
+<p align="center">上传一张静态图片，选一条侦探方法，得到一条带依据与置信度、可以逐条核对的推理链。</p>
 
-> 当前状态：阶段 3 结项与维护已收尾（2026-12-03，纯文档 / 维护，不打 tag）；阶段 4 未开始。L0–L5 已落地；固定图片集 8 张；真实评测 8/8 成功、人工核对 100%；Web HTTP 冒烟 + 浏览器实测；固定集结果不进入单图 UI，当前单图页为三图。见 `docs/状态.md`。
+<p align="center">
+  <a href="https://github.com/tochikoma777/feline-muse/actions/workflows/pr-smoke.yml"><img src="https://img.shields.io/github/actions/workflow/status/tochikoma777/feline-muse/pr-smoke.yml?branch=main&label=CI&style=flat-square" alt="CI"></a>
+  <img src="https://img.shields.io/github/v/tag/tochikoma777/feline-muse?label=version&style=flat-square" alt="version">
+  <img src="https://img.shields.io/github/last-commit/tochikoma777/feline-muse?style=flat-square" alt="last commit">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/tochikoma777/feline-muse?style=flat-square" alt="license"></a>
+</p>
 
-## 亮点
+<p align="center">
+  <img src="https://img.shields.io/github/stars/tochikoma777/feline-muse?style=flat-square" alt="stars">
+  <img src="https://img.shields.io/github/forks/tochikoma777/feline-muse?style=flat-square" alt="forks">
+  <img src="https://img.shields.io/github/issues/tochikoma777/feline-muse?style=flat-square" alt="issues">
+  <img src="https://img.shields.io/github/contributors/tochikoma777/feline-muse?style=flat-square" alt="contributors">
+  <img src="https://img.shields.io/github/languages/code-size/tochikoma777/feline-muse?style=flat-square" alt="code size">
+</p>
 
-- 结构化侦探方法库：每条方法可枚举、可选、可调用，含来源、适用线索、步骤、输出模板。
-- 可核对推理链：每条推理带依据与置信度，不包装成事实定论。
-- 只追加观测记录：内容寻址、失败留痕、血缘齐全，可复现。
-- L4 固定图片集评测：8 张 CC0 合成图，四项指标；分母为 0 记 `N/A`，失败记录计入运行总数。
-- 本地 Web：标准库 HTTP + 原生 HTML / CSS / JS，上传图片、选方法、调用，展示推理链 / 方法覆盖 / 置信度分布；凭据只在服务端读取。
-- 本地优先：本地 Web 应用，用户主动提供的图片才处理。
-- 可扩展：一个方法文件 + 一份 recipe + 一组冒烟测试即可贡献新方法。
+<p align="center">
+  <img src="https://img.shields.io/badge/python-3.11%2B-blue?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+">
+  <img src="https://img.shields.io/badge/runtime-stdlib--only-4B8BBE?style=flat-square" alt="stdlib only">
+  <img src="https://img.shields.io/badge/local--first-yes-8A2BE2?style=flat-square" alt="local first">
+  <img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs welcome">
+</p>
 
-## 五分钟上手
+Feline Muse（福尔喵斯）是一个本地优先的观察推理工具。上传一张静态图片，选一条结构化侦探方法，模型会按方法给出带依据与置信度的推理线索，并写入可复现的观测记录。
 
-当前可跑（L0–L3 离线闭环；真实 API 需凭据）：
+它不替你做结论，只把「为什么这么看」摊开。图片由你主动提供，凭据只留在服务端，记录只追加、可复现。
+
+## 目录
+
+- [特性](#features)
+- [界面预览](#preview)
+- [快速开始](#quickstart)
+- [使用指南](#usage)
+  - [配置](#config)
+  - [分析一张图片](#analyze)
+  - [启动本地 Web](#web)
+  - [固定集评测](#evaluate)
+  - [复算人工核对](#report)
+- [工作原理](#how-it-works)
+- [实测结果](#results)
+- [扩展](#extend)
+- [命令速查](#commands)
+- [边界](#limits)
+- [贡献](#contributing)
+- [License](#license)
+
+<a id="features"></a>
+
+## 特性
+
+- **结构化方法库**：26 条方法，每条含来源、适用线索、步骤、输出模板与置信度口径；可枚举、可选、可调用。
+- **可核对推理链**：每条 claim 都带 `evidence` 和 `confidence`；输出是推理线索，不是「已核实」的定论。
+- **只追加观测记录**：内容寻址、相同载荷幂等、不同载荷冲突；失败也留痕，血缘字段齐全。
+- **固定集评测**：8 张 CC0 合成图、四项指标；分母为 0 记 `N/A`，失败记录计入运行总数与失败数。
+- **本地 Web**：标准库 HTTP + 原生 HTML / CSS / JS；上传、选方法、调参数，查看推理链 / 方法覆盖 / 置信度分布；凭据只在服务端读取。
+- **可扩展**：新增一条方法 = 一个 JSON + 一份 recipe + 一组冒烟测试。
+
+<a id="preview"></a>
+
+## 界面预览
+
+![Feline Muse 单图三图界面](docs/记录/截图/阶段-3-web-三图-2026-12-04.jpeg)
+
+单图页固定回答三个问题：
+
+| 图 | 回答的问题 |
+|---|---|
+| 推理链 | 这张图得出了哪些推理、各自依据与置信度？ |
+| 方法覆盖 | 用了哪些方法、各产出多少线索？ |
+| 置信度分布 | 哪些结论更可信？ |
+
+> 固定集的核对结果不进单图 UI，避免测试数据混入当前图片分析；L4 指标用 `feline-muse report` 或 Run Record 查看。
+
+<a id="quickstart"></a>
+
+## 快速开始
+
+五分钟跑起来。前两步不需要 API 凭据；真正分析图片时再填 key。
 
 ```bash
+git clone https://github.com/tochikoma777/feline-muse.git
+cd feline-muse
+
 python -m venv .venv
 . .venv/bin/activate
 python -m pip install -e '.[test]'
-cp .env.example .env
 
-# 文档校验 / 冒烟（零依赖）
+# 零依赖的文档校验 / 冒烟
 python tests/check_docs.py
 
-# 全部测试
+# 118 项测试
 .venv/bin/python -m pytest tests/ -q
 
-# 固定图片集评测（需 DEEPSEEK_API_KEY；方法 ID 用 list-methods 查）
-feline-muse evaluate --dataset datasets/fixed-set-v1/manifest.json \
-  --method <method_id> --recipe recipes/deepseek-default.json
-
-# 本地 Web（默认 127.0.0.1:8765）
+# 本地 Web（默认 http://127.0.0.1:8765）
 feline-muse web
 ```
 
-环境要求：Python `>=3.11,<4`（CI 使用 3.11）；运行时只用标准库，测试用 pytest；不需要 GPU（API 在云端推理）。本地硬件为 RTX5060 8G（负责人提供，未实测；见《决策台账》）。Web 技术选型见 `docs/设计方案.md` §8。
-
-## 跑真实实验
-
-CLI 已实现并完成 3 次最小真实调用：请求 `model=deepseek-chat`，响应 `model=deepseek-flash`；负责人确认保留请求别名，`deepseek-flash` 仅作实际响应记录。图片输入支持；固定图片集与评测指标已补齐；API 单价已查（见 `docs/记录/成本预算.md`），L4 实际金额未获得（usage 未保存）。口径见 `docs/设计方案.md` §5，真实返回结构见 `docs/记录/数据源手册.md`。
+真实分析前，复制并填写本地配置：
 
 ```bash
 cp .env.example .env
-# 编辑 .env：填 DEEPSEEK_API_KEY；DEEPSEEK_BASE_URL 默认 https://api.deepseek.com
-feline-muse list-methods
-feline-muse analyze --image <图片路径> --method <method_id> --recipe recipes/deepseek-default.json
+# 编辑 .env，填入 DEEPSEEK_API_KEY
 ```
 
-`.env` 已被 `.gitignore` 忽略；已存在的环境变量优先于 `.env`。`DEEPSEEK_BASE_URL` 覆盖 recipe 的 `base_url` 时会参与 `config_hash`。未安装包时可用 `PYTHONPATH=src python -m feline_muse ...` 等价运行。产物写入 `runs/observations/<observation_id>.json`；失败也写记录。`runs/` 不入库。
+环境要求：Python `>=3.11,<4`（CI 使用 3.11）；运行时只用标准库，测试用 pytest；不需要本地 GPU，推理在云端完成。
+
+<a id="usage"></a>
+
+## 使用指南
+
+<a id="config"></a>
+
+### 配置
+
+`.env` 只用于本地，已被 `.gitignore` 忽略；同名环境变量优先于 `.env`。
+
+| 变量 | 必填 | 说明 |
+|---|---|---|
+| `DEEPSEEK_API_KEY` | 真实分析时必填 | 只从服务端环境读取，不发送到浏览器 |
+| `DEEPSEEK_BASE_URL` | 否 | 默认 `https://api.deepseek.com`；覆盖 recipe 的 `base_url` 时参与 `config_hash` |
+
+调用参数在 `recipes/deepseek-default.json` 中：
+
+| 字段 | 用途 |
+|---|---|
+| `model` | 请求模型名，默认 `deepseek-chat` |
+| `system_prompt` / `user_prompt_template` | 系统提示与用户提示模板；后者必须包含 `{method_block}` |
+| `parameters.temperature` | 0–2，越低越稳定保守，越高越发散 |
+| `parameters.max_tokens` | 单次输出上限，必须为正整数 |
+| `parameters.timeout_seconds` | 请求超时 |
+| `image.detail` | 图片细节档位：`auto` / `low` / `high` |
+
+> 实测中请求名为 `deepseek-chat`，响应模型为 `deepseek-flash`；项目保留请求别名，`deepseek-flash` 只作实际响应记录。
+
+<a id="analyze"></a>
+
+### 分析一张图片
+
+```bash
+# 先查方法 ID
+feline-muse list-methods
+
+# 再分析
+feline-muse analyze \
+  --image path/to/photo.jpg \
+  --method <method_id> \
+  --recipe recipes/deepseek-default.json
+```
+
+- 产物写入 `runs/observations/<observation_id>.json`；`runs/` 不入库。
+- 失败也写记录：`status=failure`、`claims=[]`、`error` 非空，失败不会静默消失。
+- `observation_id` 由 `image_sha256 + method_id + api_response_sha256 + config_hash` 的 canonical JSON SHA-256 计算，相同输入可复现。
+- `list-methods`、`report` 不需要凭据；`analyze`、`evaluate`、`web` 的真实调用需要 `DEEPSEEK_API_KEY`。
+- 未安装包时可用 `PYTHONPATH=src python -m feline_muse ...` 等价运行。
+
+<a id="web"></a>
+
+### 启动本地 Web
+
+```bash
+feline-muse web
+# 打开 http://127.0.0.1:8765
+```
+
+- 默认只绑定 `127.0.0.1`，上传上限 10 MB。
+- 可传 `--host` / `--port` / `--methods-dir` / `--recipes-dir` / `--runs-dir`。
+- 页面支持上传 PNG / JPEG、选方法、选 recipe、调 `temperature` / `max_tokens`，调用后展示三张图。
+- 凭据只在服务端从环境变量读取，不发送到浏览器。
+- 固定集结果不进单图 UI；L4 指标走 `report` 或 Run Record。
+
+<a id="evaluate"></a>
+
+### 固定集评测
+
+```bash
+feline-muse evaluate \
+  --dataset datasets/fixed-set-v1/manifest.json \
+  --method <method_id> \
+  --recipe recipes/deepseek-default.json
+```
+
+四项指标：
+
+| 指标 | 含义 |
+|---|---|
+| `claims_per_image` | 固定集 claims 总数 ÷ 图片数 |
+| `evidence_traceability_rate` | 可回溯到方法 + API 响应哈希的 claims ÷ claims 总数 |
+| `confidence_completeness_rate` | 含合法 confidence 的 claims ÷ claims 总数 |
+| `manual_hit_rate` | 人工判定命中的 claims ÷ 已核对 claims |
+
+- 分母为 0 时写 `value=null`、`display="N/A"`，不写 0 或 100%。
+- 失败记录计入 `total_runs` / `failure_count`，但不伪造 claims。
+- Run Record 写 `runs/evaluations/<run_id>.json`，同名 `-review.csv` 是人工核对模板。
+- 固定集仅验证管线，不是满意度基准；改图请用生成器重算哈希，不要手改 `manifest.json`。
+
+<a id="report"></a>
+
+### 复算人工核对
+
+```bash
+feline-muse report --run <run_id> --review path/to/review.csv
+```
+
+核对 CSV 需要三列：`observation_id,claim_index,verdict`，`verdict` 取 `hit` / `miss` / `unreviewed`。`report` 只读既有 Run Record 与 CSV，不重新调用 API；新 Run Record 的 `run_id` 纳入 `review_sha256`，原记录不改。
+
+<a id="how-it-works"></a>
+
+## 工作原理
+
+```
+图片 ──SHA-256──▶ L0 输入
+                    │
+                    ▼
+              L1 方法库（26 条）
+                    │
+                    ▼
+         L2 推理（DeepSeek 多模态 API）
+                    │
+                    ▼
+   L3 观测记录（内容寻址 · 只追加 · 失败留痕）
+                    │
+          ┌─────────┴─────────┐
+          ▼                   ▼
+   L4 固定集评测         L5 本地 Web
+   （四项指标）          （派生视图，不写回）
+```
+
+几条不变量贯穿全链路：
+
+- **内容寻址**：方法、观测记录、视图各有自己的 ID 规则；ID 由 canonical JSON 计算。
+- **只追加**：相同 payload 幂等返回已有记录，不同 payload 抛冲突，绝不覆盖。
+- **失败留痕**：成功记录至少 1 条 claim 且有响应哈希；失败记录 `claims=[]` 且 `error` 非空。
+- **派生不写回**：Web 的 `ViewInference` 只读观测记录，引用缺失 ID 时拒绝生成，不产出半截视图。
+
+<a id="results"></a>
 
 ## 实测结果
 
-| 方法 | 指标 | 边界 |
+| 场景 | 结果 | 边界 |
 |---|---|---|
-| 系统化细节清点（阶段 1 最小调用） | 3 次，每次 5 条 claims；置信度 0.7–0.95 | 单张 64×64 合成图；非固定图片集，不构成评测指标 |
-| 系统化细节清点（阶段 2 固定集） | 8 张图 8/8 成功；41 条 claims；5.12 claims/图；依据可追溯率 100%；置信度完整率 100%；人工命中率 100%（41/41） | Run Record `20fdf4c5...`（原始）；补核对 `9e0359c4...`；固定集为 8 张 CC0 合成图；人工核对 41 条全 hit |
+| 最小真实调用 | 3 次，每次 5 条 claims；置信度 0.7–0.95 | 单张 64×64 合成图；只证明链路，不构成评测指标 |
+| 固定集评测 | 8 张图 8/8 成功；41 条 claims；5.12 claims/图；依据可追溯率 100%；置信度完整率 100%；人工命中率 100%（41/41） | Run Record `20fdf4c5...`（原始）；补核对 `9e0359c4...`；8 张 CC0 合成图 |
 | Web 冒烟 | HTTP 200；上传 `scene-01.png` 得到 6 条 claims；`view_id=01e58bfd...` | HTTP 冒烟 + 浏览器实测通过；单图三图，固定集结果走 CLI |
 
-> 未获得写「未获得 + 原因」，不填估算；实测后回填并划掉未获得项。最小真实调用只证明链路，不替代 §5 指标；本地 HTTP stub 不计入。
+> 未获得写「未获得 + 原因」，不填估算。最小真实调用只证明链路，不替代固定集指标；本地 HTTP stub 不计入实测。
 
-## 面板 / 可视化
+成本口径：API 单价已查（见 `docs/记录/成本预算.md`）；L4 实际 usage / 账单金额未采集，因为 ObservationRecord 只存响应哈希、不存 usage。
 
-已实现（阶段 2）：`feline-muse web` 启动本地 Web，上传 PNG / JPEG、选方法、选 recipe、调 temperature / max_tokens，调用 L2、写 L3、派生 ViewInference。凭据只在服务端从环境变量读取，不发送到浏览器。单图页三图与对应问句：
+<a id="extend"></a>
 
-| 图 | 回答的问句 |
-|---|---|
-| 推理链图 | 这张图得出了哪些推理、各自依据与置信度？ |
-| 方法覆盖图 | 用了哪些方法、各产出多少线索？ |
-| 置信度分布图 | 哪些结论更可信？ |
+## 扩展
 
-> 固定集“核对结果”不再放进单图 UI，避免测试数据混入当前图片分析；L4 指标用 `feline-muse report` / Run Record 查看。2026-12-03 浏览器实测通过，当时的旧版四块截图归档于 `docs/记录/截图/阶段-2-web-smoke-2026-12-03.jpeg`；2026-12-04 负责人补当前三图 UI 截图，见 `docs/记录/截图/阶段-3-web-三图-2026-12-04.jpeg`。
+### 新增一条方法
 
-## 加一个方法 / 扩展
+1. 复制 `methods/` 下任一 JSON，改字段。
+2. `method_id` 必须等于 8 个契约字段（`name`、`source_type`、`source_ref`、`applicable_clues`、`steps`、`output_template`、`confidence_scale`、`schema_version`）的 canonical JSON SHA-256；加载时会重算，不一致直接拒绝，错误信息会给出计算值。
+3. 用 `feline-muse list-methods` 确认已登记。
+4. 跑 `tests/test_method_corpus.py` 冒烟；需要特殊行为时再加针对性测试。
 
-阶段 1 已落地：方法文件在 `methods/*.json`，调用配置在 `recipes/*.json`，冒烟在 `tests/test_method_corpus.py`。新增方法时复制一个 JSON 并改字段；`method_id` 必须等于 8 个契约字段的 canonical JSON SHA-256，加载时会重算，错误信息会给出计算值。用 `feline-muse list-methods` 查看已登记方法。契约字段见 `docs/设计方案.md` §3.1。
+完整契约见 `docs/设计方案.md` §3.1。
 
-阶段 2 已落地：固定图片集在 `datasets/fixed-set-v1/`（`manifest.json`、8 张 CC0 合成图、`manual-review.csv`），生成器为 `tools/generate_fixed_set.py`；L4 评测用 `feline-muse evaluate`，Run Record 与核对模板写入 `runs/evaluations/`（不入库）。新增或修改固定集时改生成器并重算 `image_sha256`，不要手改 manifest 哈希。
+### 修改固定集
+
+固定集在 `datasets/fixed-set-v1/`：`manifest.json`、8 张 CC0 合成图、`manual-review.csv`。改图时修改生成器 `tools/generate_fixed_set.py` 并重算 `image_sha256`，不要手改 manifest 哈希。
+
+<a id="commands"></a>
 
 ## 命令速查
 
+### 日常使用
+
 | 目的 | 命令 |
 |---|---|
-| 安装（本地） | `python -m venv .venv && . .venv/bin/activate && python -m pip install -e '.[test]'` |
+| 安装 | `python -m venv .venv && . .venv/bin/activate && python -m pip install -e '.[test]'` |
 | 本地配置 | `cp .env.example .env`（填 `DEEPSEEK_API_KEY`；`.env` 不入库） |
-| 恢复状态并开工 | `/start` |
-| 阶段收尾 | `/end` |
 | 列出方法 | `feline-muse list-methods` |
-| 分析图片 | `feline-muse analyze --image <图片路径> --method <method_id> --recipe recipes/deepseek-default.json` |
+| 分析图片 | `feline-muse analyze --image <路径> --method <method_id> --recipe recipes/deepseek-default.json` |
+| 启动 Web | `feline-muse web`（默认 `127.0.0.1:8765`） |
+| 固定集评测 | `feline-muse evaluate --dataset datasets/fixed-set-v1/manifest.json --method <method_id> --recipe recipes/deepseek-default.json` |
+| 复算人工核对 | `feline-muse report --run <run_id> --review <csv>` |
+
+### 维护与开发
+
+| 目的 | 命令 |
+|---|---|
 | 文档校验 / 冒烟（零依赖） | `python tests/check_docs.py` |
-| 全部 pytest 测试 | `.venv/bin/python -m pytest tests/ -q` |
+| 全部 pytest | `.venv/bin/python -m pytest tests/ -q` |
 | 单个测试文件 | `.venv/bin/python -m pytest tests/test_evaluation.py -q` |
 | 单个测试 | `.venv/bin/python -m pytest tests/test_docs.py::test_bootstrap_docs_complete -q` |
-| 固定图片集评测 | `feline-muse evaluate --dataset datasets/fixed-set-v1/manifest.json --method <method_id> --recipe recipes/deepseek-default.json` |
-| 复算人工核对 | `feline-muse report --run <run_id> --review <csv>` |
-| 启动本地 Web | `feline-muse web`（默认 `127.0.0.1:8765`） |
 | 重生成固定集 | `python tools/generate_fixed_set.py` |
+| JSON 语法检查 | `python -m json.tool <文件>` |
 
-当前没有独立构建或 lint 步骤；安装用 `pip install -e '.[test]'`。
+当前没有独立构建或 lint 步骤；安装即 `pip install -e '.[test]'`。
 
-## 边界与不做项
+<a id="limits"></a>
 
-首版不做：① 视频 / 实时 AI 眼镜 ② 模型微调与本地部署 ③ 把推理包装成已核实事实（刑侦方法库完整保留、照常调用）④ 多用户 / 在线服务 ⑤ 未经授权的自动数据采集（用户主动提供的图片可观察推理）。
+## 边界
 
-口径分列与推翻判据见 `docs/决策台账.md`。
+Feline Muse 输出的是推理线索，不是事实判决。请把每一条 claim 当作「值得核对的假设」，而不是结论。
 
-## 文档
+首版不做：
 
-| 想回答的问题 | 去哪 |
-|---|---|
-| 我要什么、哪些已拍板 | `docs/参考/原始需求.md` |
-| 为什么这么定、代价、推翻判据 | `docs/决策台账.md` |
-| 系统长什么样、为什么 | `docs/设计方案.md` |
-| 怎么干活、红线、DoD、验收 | `docs/执行手册.md` |
-| 文档版本 ↔ tag | `docs/文档维护日志.md` |
-| 现在到哪、下一步 | `docs/状态.md` |
-| 在仓库里干活守什么 | `CODEBUDDY.md` |
-| 人怎么参与、提交规范 | `CONTRIBUTING.md` |
+1. 视频 / 实时 AI 眼镜
+2. 模型微调与本地部署
+3. 把推理包装成已核实事实（刑侦方法库完整保留、照常调用）
+4. 多用户 / 在线服务
+5. 未经授权的自动数据采集（只处理用户主动提供的图片）
+
+这是一个本地单用户工具，不是在线服务。口径分列与推翻判据见 `docs/决策台账.md`。
+
+<a id="contributing"></a>
+
+## 贡献
+
+欢迎提交新方法、新 recipe、测试与文档修订。开始前请读 `CONTRIBUTING.md`，并遵守几条硬约束：
+
+- 一类一提交，按路径显式 `git add`，不用 `git add -A`；禁止 `git clean -fd`。
+- 新增方法必须通过 `method_id` 重算与 `tests/test_method_corpus.py`。
+- 不提交 `DEEPSEEK_API_KEY`、`.env`、用户图片、API 原始响应或 `runs/` 产物。
+- `python tests/check_docs.py` 必须通过。
+
+更多设计、决策与状态记录在 `docs/`。
+
+<a id="license"></a>
+
+## License
+
+[MIT](LICENSE) © Feline Muse contributors
+
+---
+
+<p align="center"><sub>You see, but you do not observe. —— 福尔喵斯</sub></p>
