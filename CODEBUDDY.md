@@ -3,7 +3,7 @@
 This file provides guidance to CodeBuddy Code when working with code in this repository.
 
 > **文件名**：CODEBUDDY.md（固定，不带版本号）
-> **当前版本**：v1.0 · **对应 tag**：`v0.2.0` · **生成日期**：2026-12-03
+> **当前版本**：v1.2 · **对应 tag**：`v0.2.0` · **生成日期**：2026-12-03
 > **维护方**：Agent · **上游文档**：执行手册 · 设计方案
 > **标注约定**：已定 · 待实测 · 已否决 · `—` 空态
 > **本文档唯一回答的问题**：在这个仓库里干活要守什么
@@ -31,13 +31,13 @@ This file provides guidance to CodeBuddy Code when working with code in this rep
 | 跑单个测试 | `.venv/bin/python -m pytest tests/test_docs.py::test_bootstrap_docs_complete -q` |
 | 方法 / recipe JSON 语法检查 | `python -m json.tool <文件>` |
 
-> `python tests/check_docs.py` 只用标准库，系统 Python 可直接跑；pytest 需要项目 venv——未激活时用 `.venv/bin/python`，否则可能命中未安装 pytest 的系统解释器。真实 `analyze` 从 `os.environ` 读取 `DEEPSEEK_API_KEY`；CLI 会把当前目录的 `.env` 注入环境变量，已存在的环境变量优先；`list-methods` 在加载 `.env` 前返回，不需要凭据。`DEEPSEEK_BASE_URL` 覆盖 recipe 的 `base_url` 时参与 `config_hash`。当前 `.env` 已配置（不入库）。未安装包时用 `PYTHONPATH=src python -m feline_muse ...` 等价运行。`analyze` 支持 `--methods-dir` / `--runs-dir`；`evaluate` 支持 `--dataset` / `--review`；`report` 用既有 Run Record + 人工核对 CSV 复算，不调 API；`web` 支持 `--host` / `--port`。L4 Run Record 写 `runs/evaluations/<run_id>.json`，核对模板为同名 `-review.csv`；Web 默认只绑 `127.0.0.1`，凭据只在服务端读取。`tests/test_docs.py` 只是以子进程复跑 `check_docs.py`；L0–L5 的覆盖在 `test_input/test_methods/test_inference/test_records/test_cli/test_evaluation/test_view/test_web`，共享夹具在 `tests/helpers.py`。没有独立构建或 lint 步骤。`/start`、`/end` 的边界不得删。
+> `python tests/check_docs.py` 只用标准库，系统 Python 可直接跑；pytest 需要项目 venv——未激活时用 `.venv/bin/python`，否则可能命中未安装 pytest 的系统解释器。真实 `analyze` 从 `os.environ` 读取 `DEEPSEEK_API_KEY`；CLI 会把当前目录的 `.env` 注入环境变量，已存在的环境变量优先；`list-methods` 与 `report` 在加载 `.env` 前返回，不需要凭据。`DEEPSEEK_BASE_URL` 覆盖 recipe 的 `base_url` 时参与 `config_hash`。当前 `.env` 已配置（不入库）。未安装包时用 `PYTHONPATH=src python -m feline_muse ...` 等价运行。`analyze` / `evaluate` 都支持 `--methods-dir` / `--runs-dir`，`evaluate` 另有 `--dataset` / `--review`；`report` 用既有 Run Record + 人工核对 CSV 复算，不调 API，支持 `--runs-dir`；`web` 支持 `--host` / `--port` / `--methods-dir` / `--recipes-dir` / `--runs-dir`。L4 Run Record 写 `runs/evaluations/<run_id>.json`，核对模板为同名 `-review.csv`；Web 默认只绑 `127.0.0.1`，凭据只在服务端读取。`tests/test_docs.py` 只是以子进程复跑 `check_docs.py`；L0–L5 的覆盖在 `test_input/test_methods/test_inference/test_records/test_cli/test_evaluation/test_view/test_web`，共享夹具在 `tests/helpers.py`。没有独立构建或 lint 步骤。`/start`、`/end` 的边界不得删。
 
 ## 1. 这个仓库是什么
 
 本地 Web 工具：上传静态图片 → 从结构化侦探方法库选方法 → 调多模态 API（默认 DeepSeek，图片能力已实测）→ 产出带依据与置信度的可核对推理链。
 
-当前实现：L0–L5 已落地；阶段 1 完成 3 次真实调用（响应 `deepseek-flash`），阶段 2 已完成 8 张固定集评测（8/8 成功、41 claims、人工 100%）与 Web HTTP 冒烟 + 浏览器实测；阶段 2 已收尾（tag `v0.2.0`），阶段 3 结项与维护未开始；L6 扩展文档仍为设计。
+当前实现：L0–L5 已落地；阶段 1 完成 3 次真实调用（响应 `deepseek-flash`），阶段 2 已完成 8 张固定集评测（8/8 成功、41 claims、人工 100%）与 Web HTTP 冒烟 + 浏览器实测；阶段 2 已收尾（tag `v0.2.0`），阶段 3 结项与维护已收尾（2026-12-03，纯文档 / 维护，不打 tag）；阶段 4 未开始；L6 扩展文档仍为设计。
 
 架构骨架：L0 输入 → L1 方法库 → L2 推理 → L3 记录（只追加）→ L4 评测 → L5 视图 → L6 扩展。
 
@@ -51,10 +51,11 @@ This file provides guidance to CodeBuddy Code when working with code in this rep
 
 ### 1.1 请求路径（代码级）
 
-`cli.main`（`src/feline_muse/cli.py:48`）→ `analyze_image`（`src/feline_muse/analyze.py:84`）
+`cli.main`（`src/feline_muse/cli.py:181`）→ `analyze_image`（`src/feline_muse/analyze.py:103`）
 → `load_image`（`src/feline_muse/input/image.py:34`，魔数校验 PNG/JPEG 并算 SHA-256）
-→ `MethodLibrary.from_directory`（`src/feline_muse/methods/library.py:49`，只读顶层 `*.json`）
-→ `load_recipe`（`src/feline_muse/inference/recipe.py:95`，`DEEPSEEK_BASE_URL` 覆盖 `base_url` 并进入 `config_hash`）
+→ `MethodLibrary.from_directory`（`src/feline_muse/methods/library.py:50`，只读顶层 `*.json`）
+→ `load_recipe`（`src/feline_muse/inference/recipe.py:153`，`DEEPSEEK_BASE_URL` 覆盖 `base_url` 并进入 `config_hash`）
+→ `analyze_asset`（`src/feline_muse/analyze.py:84`，Web 与 L4 复用同一 L2–L3 入口）
 → `DeepSeekClient.analyze`（`src/feline_muse/inference/client.py:124`，失败也返回 `InferenceOutcome`）
 → `build_observation_record`（`src/feline_muse/analyze.py:53`，成功/失败都构造记录）
 → `ObservationStore.append`（`src/feline_muse/records/store.py:58`，写 `runs/observations/<observation_id>.json`）。
@@ -65,8 +66,23 @@ This file provides guidance to CodeBuddy Code when working with code in this rep
 - 幂等/冲突比较忽略 `created_at`；同 ID 同 payload 返回已有记录，不同 payload 抛 `RecordConflictError`（`src/feline_muse/records/store.py:26,68`）。
 - 落盘先写临时文件再 `os.link`，避免半写文件（`src/feline_muse/records/store.py:76-100`）。
 - 成功记录至少 1 条 claim 且必须有 `api_response_sha256`；失败记录 `claims=[]` 且 `error` 非空（`src/feline_muse/records/model.py:81-86`）。
-- L4：`run_id` = `dataset_sha256` + `method_id` + `config_hash` + 排序后的 `observation_ids` + `review_sha256` 的 canonical SHA-256；分母为 0 的指标写 `value=null` + `display="N/A"`；失败记录计入 `total_runs` / `failure_count`，不伪造 claims（`src/feline_muse/evaluation/run.py`、`metrics.py`）。
+- L4：`run_id` = `dataset_sha256` + `method_id` + `config_hash` + 排序后的 `observation_ids` + `review_sha256` 的 canonical SHA-256；分母为 0 的指标写 `value=null` + `display="N/A"`；失败记录计入 `total_runs` / `failure_count`，不伪造 claims（`src/feline_muse/evaluation/run.py`、`metrics.py`）。`EvaluationStore.append` 的幂等比较忽略 `generated_at`（`src/feline_muse/evaluation/store.py:26,79`）。
 - L5：`view_id` = 去重排序后的 `observation_ids` + `view_schema_version` 的 canonical SHA-256；只派生、不写回；引用缺失记录抛 `ViewNotFoundError`（`src/feline_muse/web/view.py`）。
+
+### 1.3 L4 / L5 模块分工
+
+| 文件 | 职责 |
+|---|---|
+| `evaluation/dataset.py` | 校验 `manifest.json`：schema、图片 `sha256`、文件名必须是 manifest 目录内的纯文件名 |
+| `evaluation/metrics.py` | 四项指标、分母为 0 的 `N/A` 规则、claim-level 核对 CSV 读取 |
+| `evaluation/model.py` | `EvaluationRun` 契约校验 |
+| `evaluation/run.py` | 跑固定集、组装 Run Record、`report` 用既有记录复算 |
+| `evaluation/store.py` | `runs/evaluations/` 只追加存储与核对模板路径 |
+| `web/server.py` | stdlib HTTP；GET `/api/health`、`/api/methods`、`/api/recipes`、`/api/observations/<id>`，POST `/api/analyze`；上传上限 10 MB |
+| `web/view.py` | 由 observation ID 读取记录并派生、校验 `ViewInference` |
+| `web/static/` | 原生 HTML / CSS / JS 单页，无前端构建步骤 |
+
+`run_evaluation` 与 `web` 的 `/api/analyze` 都调用 `analyze_asset`，因此两者共享同一 L2–L3 写记录路径；`analyze_image` 只是路径形式的 L0–L3 包装。
 
 ## 2. 权威顺序与冲突
 
@@ -142,7 +158,7 @@ CI 配置在 `.github/workflows/pr-smoke.yml`：PR 与 push 到 `main` 均运行
 
 ## 7. 空态登记
 
-- `—`：阶段 3 · L6
+- `—`：阶段 4 · L6
 - 已实测：DeepSeek 图片输入；请求 `deepseek-chat` → 响应 `deepseek-flash`；阶段 1 3 次；阶段 2 固定集 8/8 成功、41 claims、5.12 claims/图、可追溯/置信度 100%、人工 100%；Web HTTP 冒烟 6 claims；浏览器实测通过；401 留痕；`.env` 已配置且不入库；tag `v0.2.0` 指向 `12f80f4`
 - 已实测：人工核对 41/41 hit（100%），补核对 Run Record `9e0359c4...`；浏览器实测通过；固定集结果不进入单图 UI
 - ⚠️ 未获得：L4 实际 usage / 账单金额；API 单价已查（见 `docs/记录/成本预算.md`）
