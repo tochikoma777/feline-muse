@@ -29,6 +29,7 @@ body {
 }
 
 .site-header {
+  width: 100%;
   max-width: 1200px;
   margin: 0 auto;
   padding: 40px 20px 24px;
@@ -72,6 +73,7 @@ body {
 }
 
 .layout {
+  width: 100%;
   max-width: 1200px;
   margin: 0 auto;
   padding: 0 20px 40px;
@@ -233,6 +235,7 @@ input[type="range"] {
 .results {
   display: grid;
   gap: 20px;
+  align-content: start;
 }
 
 .question {
@@ -243,10 +246,13 @@ input[type="range"] {
 
 .claims-list {
   margin: 0;
-  padding: 0;
+  padding: 0 6px 0 0;
   list-style: none;
   display: grid;
   gap: 14px;
+  max-height: 520px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 
 .claim {
@@ -340,6 +346,7 @@ input[type="range"] {
 }
 
 .site-footer {
+  width: 100%;
   max-width: 1200px;
   margin: 0 auto;
   padding: 0 20px 32px;
@@ -354,6 +361,24 @@ input[type="range"] {
 
   .form-panel {
     position: static;
+  }
+
+  .claims-list {
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+  }
+}
+
+@media print {
+  .layout {
+    display: block;
+  }
+
+  .claims-list {
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
   }
 }
 
