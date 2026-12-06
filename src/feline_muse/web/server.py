@@ -17,6 +17,7 @@ from typing import Any, Callable
 from urllib.parse import urlparse
 
 from ..analyze import AnalysisResult, analyze_asset
+from ..cost import budget_warnings, iter_records
 from ..errors import (
     InferenceConfigError,
     InferenceError,
@@ -356,6 +357,9 @@ class FelineMuseHandler(BaseHTTPRequestHandler):
                     "record": result.record,
                     "view": view,
                     "record_created": result.created,
+                    "warnings": budget_warnings(
+                        result.record, iter_records(self.server.config.runs_dir)
+                    ),
                 },
             )
         except RequestError as exc:

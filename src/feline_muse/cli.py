@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from .analyze import analyze_image
+from .cost import budget_warnings, iter_records, summarize_costs
 from .dotenv import load_dotenv
 from .errors import (
     EvaluationError,
@@ -20,6 +21,7 @@ from .errors import (
 )
 from .evaluation.run import report_evaluation, run_evaluation
 from .methods.library import MethodLibrary
+from .records.store import ObservationStore
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -74,11 +76,38 @@ def build_parser() -> argparse.ArgumentParser:
         help="list registered method identifiers",
     )
     listing.add_argument("--methods-dir", default="methods", help="method library directory")
+
+    cost = subparsers.add_parser(
+        "cost",
+        help="summarize estimated cost from recorded usage (read-only)",
+    )
+    cost.add_argument("--runs-dir", default="runs", help="append-only run directory")
     return parser
 
 
 def _print_metric(name: str, metric: dict[str, object]) -> None:
     print(f"{name}: {metric['display']} ({metric['numerator']}/{metric['denominator']})")
+
+
+def _print_budget_warnings(
+    runs_dir: str | Path, records: list[dict[str, object]]
+) -> None:
+    stored = iter_records(runs_dir)
+    for record in records:
+        for warning in budget_warnings(record, stored):
+            print(warning)
+
+
+def _run_cost(args: argparse.Namespace) -> int:
+    summary = summarize_costs(iter_records(args.runs_dir))
+    for name in ("today", "month", "all"):
+        bucket = summary[name]
+        print(
+            f"{name}: calls={bucket['calls']} "
+            f"estimated_cny={bucket['estimated_cny']:.4f}"
+        )
+    print("note: estimates from recorded usage; not a bill")
+    return 0
 
 
 def _run_evaluate(args: argparse.Namespace) -> int:
@@ -124,6 +153,15 @@ def _run_evaluate(args: argparse.Namespace) -> int:
             f"failure: {failure['image_id']} {failure['observation_id']} {failure['error']}",
             file=sys.stderr,
         )
+
+    store = ObservationStore(args.runs_dir)
+    run_records: list[dict[str, object]] = []
+    for observation_id in record.get("observation_ids", []):
+        try:
+            run_records.append(store.read(observation_id))
+        except RecordError:
+            continue
+    _print_budget_warnings(args.runs_dir, run_records)
     return 0
 
 
@@ -199,6 +237,9 @@ def main(
     if args.command == "report":
         return _run_report(args)
 
+    if args.command == "cost":
+        return _run_cost(args)
+
     if env_file is not None:
         try:
             load_dotenv(env_file)
@@ -231,6 +272,7 @@ def main(
     print(f"observation_id: {record['observation_id']}")
     print(f"record: {result.path}")
     print(f"record_created: {str(result.created).lower()}")
+    _print_budget_warnings(args.runs_dir, [record])
 
     if record["status"] == "success":
         for index, claim in enumerate(record["claims"], 1):

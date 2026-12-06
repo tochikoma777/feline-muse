@@ -12,6 +12,7 @@ from urllib import request
 from urllib.error import HTTPError, URLError
 
 from ..canonical import sha256_bytes
+from ..cost import parse_usage
 from ..errors import ClaimParseError, InferenceConfigError
 from .parse import Claim, parse_claims
 from .recipe import Recipe
@@ -29,6 +30,7 @@ class InferenceOutcome:
     api_model: str | None
     claims: tuple[Claim, ...]
     error: str | None
+    usage: dict[str, Any] | None = None
 
 
 def _snippet(raw: bytes | None) -> str:
@@ -119,6 +121,7 @@ class DeepSeekClient:
             api_model=api_model,
             claims=claims,
             error=None,
+            usage=parse_usage(data),
         )
 
     def analyze(self, image_bytes: bytes, media_type: str, user_prompt: str) -> InferenceOutcome:

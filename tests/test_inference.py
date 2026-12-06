@@ -176,6 +176,67 @@ def test_client_success_preserves_response_and_claims(monkeypatch, tmp_path: Pat
     assert request_payload["model"] == "deepseek-test"
 
 
+def test_client_success_preserves_usage(monkeypatch) -> None:
+    recipe = parse_recipe(recipe_data())
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-secret")
+    body = json.dumps(
+        {
+            "model": "deepseek-flash",
+            "choices": [
+                {
+                    "message": {
+                        "content": json.dumps(
+                            {"claims": [{"text": "t", "evidence": "e", "confidence": 0.7}]},
+                            ensure_ascii=False,
+                        )
+                    }
+                }
+            ],
+            "usage": {
+                "prompt_tokens": 568,
+                "completion_tokens": 289,
+                "prompt_cache_hit_tokens": 384,
+            },
+        }
+    ).encode("utf-8")
+    monkeypatch.setattr(
+        client_module.request,
+        "urlopen",
+        lambda req, timeout=None: FakeResponse(body),
+    )
+
+    outcome = DeepSeekClient(recipe).analyze(b"x", "image/png", "p")
+
+    assert outcome.ok is True
+    assert outcome.usage == {
+        "prompt_tokens": 568,
+        "completion_tokens": 289,
+        "prompt_cache_hit_tokens": 384,
+    }
+
+
+def test_client_failure_does_not_fabricate_usage(monkeypatch) -> None:
+    recipe = parse_recipe(recipe_data())
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-secret")
+    body = json.dumps(
+        {
+            "model": "deepseek-flash",
+            "choices": [{"message": {"content": '{"claims":[]}'}}],
+            "usage": {"prompt_tokens": 568, "completion_tokens": 289},
+        }
+    ).encode("utf-8")
+    monkeypatch.setattr(
+        client_module.request,
+        "urlopen",
+        lambda req, timeout=None: FakeResponse(body),
+    )
+
+    outcome = DeepSeekClient(recipe).analyze(b"x", "image/png", "p")
+
+    assert outcome.ok is False
+    assert outcome.usage is None
+
+
 def test_client_uses_v1_endpoint_when_configured(monkeypatch) -> None:
     recipe = parse_recipe(recipe_data(base_url="https://api.deepseek.com/v1"))
     monkeypatch.setenv("DEEPSEEK_API_KEY", "test-secret")

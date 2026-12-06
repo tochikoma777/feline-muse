@@ -6,6 +6,7 @@ import re
 from datetime import datetime
 from typing import Any
 
+from ..cost import USAGE_KEYS
 from ..errors import RecordValidationError
 
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
@@ -24,6 +25,7 @@ REQUIRED_FIELDS = frozenset(
         "error",
     }
 )
+OPTIONAL_FIELDS = frozenset({"usage", "estimated_cost_cny"})
 CLAIM_FIELDS = frozenset({"text", "evidence", "confidence"})
 
 
@@ -48,7 +50,7 @@ def validate_observation_record(record: Any) -> None:
     missing = sorted(REQUIRED_FIELDS - set(record))
     if missing:
         raise RecordValidationError(f"record missing required field(s): {', '.join(missing)}")
-    unknown = sorted(set(record) - REQUIRED_FIELDS)
+    unknown = sorted(set(record) - REQUIRED_FIELDS - OPTIONAL_FIELDS)
     if unknown:
         raise RecordValidationError(f"record has unknown field(s): {', '.join(unknown)}")
 
@@ -73,6 +75,30 @@ def validate_observation_record(record: Any) -> None:
     status = record["status"]
     if status not in STATUSES:
         raise RecordValidationError("record field 'status' must be 'success' or 'failure'")
+
+    usage = record.get("usage")
+    estimated = record.get("estimated_cost_cny")
+    if status == "failure" and (usage is not None or estimated is not None):
+        raise RecordValidationError("failure records cannot include usage or estimated cost")
+    if usage is not None:
+        if not isinstance(usage, dict):
+            raise RecordValidationError("record field 'usage' must be an object")
+        for key, value in usage.items():
+            if key not in USAGE_KEYS:
+                raise RecordValidationError(f"record field 'usage' has unknown key: {key}")
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise RecordValidationError(
+                    f"record field 'usage.{key}' must be a non-negative integer"
+                )
+    if estimated is not None:
+        if (
+            isinstance(estimated, bool)
+            or not isinstance(estimated, (int, float))
+            or estimated < 0
+        ):
+            raise RecordValidationError(
+                "record field 'estimated_cost_cny' must be a non-negative number"
+            )
 
     claims = record["claims"]
     if not isinstance(claims, list):

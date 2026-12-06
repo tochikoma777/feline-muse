@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from .canonical import compute_observation_id
+from .cost import estimate_cost_cny
 from .inference.client import DeepSeekClient, InferenceOutcome
 from .inference.recipe import Recipe, load_recipe
 from .input.image import InputAsset, load_image
@@ -60,6 +61,7 @@ def build_observation_record(
 
     status = "success" if outcome.ok else "failure"
     error = None if outcome.ok else (outcome.error or "unknown inference failure")
+    created_at = _utc_now()
     record: dict[str, Any] = {
         "observation_id": compute_observation_id(
             image_sha256=asset.image_sha256,
@@ -73,10 +75,13 @@ def build_observation_record(
         "api_response_sha256": outcome.api_response_sha256,
         "config_hash": recipe.config_hash,
         "claims": [claim.to_dict() for claim in outcome.claims],
-        "created_at": _utc_now(),
+        "created_at": created_at,
         "status": status,
         "error": error,
     }
+    if outcome.ok and outcome.usage:
+        record["usage"] = outcome.usage
+        record["estimated_cost_cny"] = estimate_cost_cny(outcome.usage, created_at)
     validate_observation_record(record)
     return record
 

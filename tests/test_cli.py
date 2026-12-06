@@ -4,15 +4,19 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import datetime
 from pathlib import Path
 
 import feline_muse.analyze as analyze_module
 from feline_muse.cli import main
+from feline_muse.cost import BEIJING
 from feline_muse.inference.client import InferenceOutcome
 from feline_muse.inference.parse import Claim
+from feline_muse.records import ObservationStore
 from helpers import (
     PNG_1X1,
     method_record,
+    observation_record,
     sha256,
     write_image,
     write_method,
@@ -299,4 +303,125 @@ def test_evaluate_success_prints_metrics(tmp_path: Path, capsys, monkeypatch) ->
     assert "manual_hit_rate: N/A (0/0)" in captured.out
     assert list((runs / "evaluations").glob("*.json"))
     assert list((runs / "evaluations").glob("*-review.csv"))
+
+
+def test_analyze_records_usage_and_estimated_cost(tmp_path: Path, capsys, monkeypatch) -> None:
+    method, methods, recipe, image, runs = _prepare(tmp_path)
+
+    def fake_analyze(self, image_bytes, media_type, user_prompt):
+        body = b'{"ok":true}'
+        return InferenceOutcome(
+            ok=True,
+            raw_body=body,
+            api_response_sha256=sha256(body),
+            api_model="deepseek-test",
+            claims=(Claim(text="线索", evidence="依据", confidence=0.7),),
+            error=None,
+            usage={"prompt_tokens": 568, "completion_tokens": 289},
+        )
+
+    monkeypatch.setattr(analyze_module.DeepSeekClient, "analyze", fake_analyze)
+
+    code = main(
+        [
+            "analyze",
+            "--image",
+            str(image),
+            "--method",
+            method["method_id"],
+            "--recipe",
+            str(recipe),
+            "--methods-dir",
+            str(methods),
+            "--runs-dir",
+            str(runs),
+        ]
+    )
+    captured = capsys.readouterr()
+    stored = json.loads(next((runs / "observations").glob("*.json")).read_text(encoding="utf-8"))
+
+    assert code == 0
+    assert stored["usage"] == {"prompt_tokens": 568, "completion_tokens": 289}
+    assert stored["estimated_cost_cny"] > 0
+    assert "warning" not in captured.out
+
+
+def test_analyze_prints_budget_warning_without_blocking(tmp_path: Path, capsys, monkeypatch) -> None:
+    method, methods, recipe, image, runs = _prepare(tmp_path)
+
+    def fake_analyze(self, image_bytes, media_type, user_prompt):
+        body = b'{"ok":true}'
+        return InferenceOutcome(
+            ok=True,
+            raw_body=body,
+            api_response_sha256=sha256(body),
+            api_model="deepseek-test",
+            claims=(Claim(text="线索", evidence="依据", confidence=0.7),),
+            error=None,
+            usage={
+                "prompt_tokens": 200_000,
+                "completion_tokens": 50_000,
+                "prompt_cache_miss_tokens": 200_000,
+            },
+        )
+
+    monkeypatch.setattr(analyze_module.DeepSeekClient, "analyze", fake_analyze)
+
+    code = main(
+        [
+            "analyze",
+            "--image",
+            str(image),
+            "--method",
+            method["method_id"],
+            "--recipe",
+            str(recipe),
+            "--methods-dir",
+            str(methods),
+            "--runs-dir",
+            str(runs),
+        ]
+    )
+    output = capsys.readouterr().out
+
+    assert code == 0
+    assert "warning: single-call" in output
+    assert "estimate, not a bill" in output
+    assert "status: success" in output
+
+
+def test_cost_command_is_read_only(tmp_path: Path, capsys) -> None:
+    runs = tmp_path / "runs"
+    store = ObservationStore(runs)
+    now = datetime.now(BEIJING)
+    store.append(
+        observation_record(
+            observation_id="a" * 64,
+            created_at=now.isoformat(),
+            estimated_cost_cny=0.2,
+        )
+    )
+    store.append(
+        observation_record(
+            observation_id="b" * 64,
+            created_at=now.replace(day=1).isoformat(),
+            estimated_cost_cny=0.3,
+        )
+    )
+    before = {
+        path.name: path.read_bytes() for path in (runs / "observations").glob("*.json")
+    }
+
+    code = main(["cost", "--runs-dir", str(runs)], env_file=None)
+    output = capsys.readouterr().out
+    after = {
+        path.name: path.read_bytes() for path in (runs / "observations").glob("*.json")
+    }
+
+    assert code == 0
+    assert "today: calls=1 estimated_cny=0.2000" in output
+    assert "month: calls=2 estimated_cny=0.5000" in output
+    assert "all: calls=2 estimated_cny=0.5000" in output
+    assert "not a bill" in output
+    assert before == after
 

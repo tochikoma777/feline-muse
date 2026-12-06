@@ -139,3 +139,49 @@ def test_corrupt_existing_record_is_not_overwritten(tmp_path: Path) -> None:
 def test_read_unknown_record_is_rejected(tmp_path: Path) -> None:
     with pytest.raises(RecordError, match="not found"):
         ObservationStore(tmp_path).read("0" * 64)
+
+
+def test_optional_usage_and_estimated_cost_are_accepted(tmp_path: Path) -> None:
+    usage = {"prompt_tokens": 568, "completion_tokens": 289}
+    record = observation_record(usage=usage, estimated_cost_cny=0.00134768)
+
+    stored = ObservationStore(tmp_path).append(record)
+
+    assert stored.record["usage"] == usage
+    assert stored.record["estimated_cost_cny"] == 0.00134768
+
+
+def test_old_record_without_usage_remains_valid(tmp_path: Path) -> None:
+    record = observation_record()
+
+    stored = ObservationStore(tmp_path).append(record)
+
+    assert "usage" not in stored.record
+    assert "estimated_cost_cny" not in stored.record
+
+
+def test_failure_record_with_usage_is_rejected() -> None:
+    record = observation_record(
+        api_response_sha256=None,
+        claims=[],
+        status="failure",
+        error="timeout",
+        usage={"prompt_tokens": 10},
+    )
+
+    with pytest.raises(RecordValidationError, match="cannot include usage"):
+        ObservationStore("unused").append(record)
+
+
+def test_unknown_usage_key_is_rejected() -> None:
+    record = observation_record(usage={"unknown": 1})
+
+    with pytest.raises(RecordValidationError, match="unknown key"):
+        ObservationStore("unused").append(record)
+
+
+def test_negative_usage_value_is_rejected() -> None:
+    record = observation_record(usage={"prompt_tokens": -1})
+
+    with pytest.raises(RecordValidationError, match="non-negative integer"):
+        ObservationStore("unused").append(record)
