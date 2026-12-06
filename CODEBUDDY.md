@@ -3,7 +3,7 @@
 This file provides guidance to CodeBuddy Code when working with code in this repository.
 
 > **文件名**：CODEBUDDY.md（固定，不带版本号）
-> **当前版本**：v1.5 · **对应 tag**：`v0.2.0` · **生成日期**：2026-12-04
+> **当前版本**：v1.7 · **对应 tag**：`v0.3.0` · **生成日期**：2026-12-06
 > **维护方**：Agent · **上游文档**：执行手册 · 设计方案
 > **标注约定**：已定 · 待实测 · 已否决 · `—` 空态
 > **本文档唯一回答的问题**：在这个仓库里干活要守什么
@@ -23,6 +23,7 @@ This file provides guidance to CodeBuddy Code when working with code in this rep
 | 分析图片（读取 `.env`） | `feline-muse analyze --image <路径> --method <method_id> --recipe recipes/deepseek-default.json` |
 | 固定图片集评测（L4） | `feline-muse evaluate --dataset datasets/fixed-set-v1/manifest.json --method <method_id> --recipe recipes/deepseek-default.json` |
 | 复算人工核对（L4） | `feline-muse report --run <run_id> --review <csv>` |
+| 成本汇总（只读） | `feline-muse cost`（`--runs-dir runs`；金额为估算，不是账单） |
 | 启动本地 Web（L5） | `feline-muse web`（默认 `127.0.0.1:8765`） |
 | 重生成固定集 | `python tools/generate_fixed_set.py` |
 | 文档校验 / 冒烟（零依赖） | `python tests/check_docs.py` |
@@ -33,13 +34,13 @@ This file provides guidance to CodeBuddy Code when working with code in this rep
 
 > `python tests/check_docs.py` 只用标准库，系统 Python 可直接跑；pytest 需要项目 venv——未激活时用 `.venv/bin/python`，否则可能命中未安装 pytest 的系统解释器。真实 `analyze` 从 `os.environ` 读取 `DEEPSEEK_API_KEY`；CLI 会把当前目录的 `.env` 注入环境变量，已存在的环境变量优先；`list-methods` 与 `report` 在加载 `.env` 前返回，不需要凭据。`DEEPSEEK_BASE_URL` 覆盖 recipe 的 `base_url` 时参与 `config_hash`。当前 `.env` 已配置（不入库）。未安装包时用 `PYTHONPATH=src python -m feline_muse ...` 等价运行。`analyze` / `evaluate` 都支持 `--methods-dir` / `--runs-dir`，`evaluate` 另有 `--dataset` / `--review`；`report` 用既有 Run Record + 人工核对 CSV 复算，不调 API，支持 `--runs-dir`；`web` 支持 `--host` / `--port` / `--methods-dir` / `--recipes-dir` / `--runs-dir`。L4 Run Record 写 `runs/evaluations/<run_id>.json`，核对模板为同名 `-review.csv`；Web 默认只绑 `127.0.0.1`，凭据只在服务端读取。`tests/test_docs.py` 只是以子进程复跑 `check_docs.py`；L0–L5 的覆盖在 `test_input/test_methods/test_inference/test_records/test_cli/test_evaluation/test_view/test_web`，env 注入在 `test_dotenv`，共享夹具在 `tests/helpers.py`。没有独立构建或 lint 步骤。`/start`、`/end` 的边界不得删。
 
-> 开工唯一入口是 `/start`（`.codebuddy/commands/start.md`）：读 `docs/状态.md` → 解析 `docs/任务卡/` 中阶段编号最大且未完成的卡；无卡或挂起则停下上报，不自行设计下一阶段。当前 `docs/任务卡/` 为空（阶段 4 未开始），历史卡归档在 `tmp/任务卡-*.md`。
+> 开工唯一入口是 `/start`（`.codebuddy/commands/start.md`）：读 `docs/状态.md` → 解析 `docs/任务卡/` 中阶段编号最大且未完成的卡；无卡或挂起则停下上报，不自行设计下一阶段。当前未完成任务卡为 `docs/任务卡/任务卡-阶段5-浏览器复验与摘要迭代预备.md`（2026-12-06 建卡，待 `/start` 开工），历史卡归档在 `tmp/任务卡-*.md`。
 
 ## 1. 这个仓库是什么
 
 本地 Web 工具：上传静态图片 → 从结构化侦探方法库选方法 → 调多模态 API（默认 DeepSeek，图片能力已实测）→ 产出带依据与置信度的可核对推理链。
 
-当前实现：L0–L5 已落地；阶段 1 完成 3 次真实调用（响应 `deepseek-flash`），阶段 2 已完成 8 张固定集评测（8/8 成功、41 claims、人工 100%）与 Web HTTP 冒烟 + 浏览器实测；阶段 2 已收尾（tag `v0.2.0`），阶段 3 结项与维护已收尾（2026-12-03，纯文档 / 维护，不打 tag）；阶段 4 未开始；L6 扩展文档仍为设计。
+当前实现：L0–L5 已落地；阶段 1 完成 3 次真实调用（响应 `deepseek-flash`），阶段 2 已完成 8 张固定集评测（8/8 成功、41 claims、人工 100%）与 Web HTTP 冒烟 + 浏览器实测；阶段 2 已收尾（tag `v0.2.0`），阶段 3 结项与维护已收尾（2026-12-03，纯文档 / 维护，不打 tag）；阶段 4 已收尾（2026-12-06，tag `v0.3.0`）：usage / 估算金额入记录、超限提醒、`cost` 命令、后端派生观察摘要；P3 浏览器视觉复验未验证（无浏览器）。阶段 5 卡已建，待 `/start`；L6 扩展文档仍为设计。
 
 架构骨架：L0 输入 → L1 方法库 → L2 推理 → L3 记录（只追加）→ L4 评测 → L5 视图 → L6 扩展。
 
@@ -119,6 +120,7 @@ This file provides guidance to CodeBuddy Code when working with code in this rep
 | `src/feline_muse/records/` | `tests/test_records.py` |
 | `src/feline_muse/cli.py` / `analyze.py` | `tests/test_cli.py` |
 | `src/feline_muse/dotenv.py` | `tests/test_dotenv.py` |
+| `src/feline_muse/cost.py` | `tests/test_cost.py` |
 | `src/feline_muse/evaluation/` | `tests/test_evaluation.py` |
 | `src/feline_muse/web/` | `tests/test_view.py`、`tests/test_web.py` |
 | `datasets/fixed-set-v1/` / `tools/generate_fixed_set.py` | `tests/test_evaluation.py`（哈希、规模、N/A） |
@@ -161,10 +163,10 @@ CI 配置在 `.github/workflows/pr-smoke.yml`：PR 与 push 到 `main` 均运行
 
 ## 7. 空态登记
 
-- `—`：阶段 4 · L6
+- `—`：L6；阶段 4 P3 浏览器视觉复验未验证（无浏览器）；阶段 5 待开工
 - 已实测：DeepSeek 图片输入；请求 `deepseek-chat` → 响应 `deepseek-flash`；阶段 1 3 次；阶段 2 固定集 8/8 成功、41 claims、5.12 claims/图、可追溯/置信度 100%、人工 100%；Web HTTP 冒烟 6 claims；浏览器实测通过；401 留痕；`.env` 已配置且不入库；tag `v0.2.0` 指向 `12f80f4`
 - 已实测：人工核对 41/41 hit（100%），补核对 Run Record `9e0359c4...`；浏览器实测通过；固定集结果不进入单图 UI
-- ⚠️ 未获得：L4 实际 usage / 账单金额；API 单价已查（见 `docs/记录/成本预算.md`）
+- ⚠️ 未获得：L4 历史实际 usage / 账单金额；API 单价已查（见 `docs/记录/成本预算.md`）；阶段 4 P1 起新记录存 usage 与估算金额，`feline-muse cost` 汇总（估算不是账单）
 - 已确认：保留 `deepseek-chat` 请求别名；`deepseek-flash` 仅作实际响应记录；固定集为 8 张 CC0 合成图，仅验证管线，不是满意度基准
-- 已获得（2026-12-04）：当前单图三图 UI 浏览器截图 `docs/记录/截图/阶段-3-web-三图-2026-12-04.jpeg`；「三图 UI 未重截图」遗留项闭合；本地 `check_docs` 82 路径 / 15 文档头，CI 模式 80 路径（README 为用户向交付件，已移出 `HEADER_DOCS`）
+- 已获得（2026-12-04）：当前单图三图 UI 浏览器截图 `docs/记录/截图/阶段-3-web-三图-2026-12-04.jpeg`；「三图 UI 未重截图」遗留项闭合；本地 `check_docs` 84 路径 / 15 文档头，CI 模式 82 路径（README 为用户向交付件，已移出 `HEADER_DOCS`；阶段 4 P1 新增 `cost.py` 与 `test_cost.py` 已登记）
 - 已修复（2026-12-04）：`tests/check_docs.py` 不再要求被忽略的 `tmp/`，全新 clone 的 CI 文档门禁可通过；本轮为纯文档 / 测试级刷新，不打 tag

@@ -1,7 +1,7 @@
 # 贡献指南
 
 > **文件名**：CONTRIBUTING.md（固定，不带版本号）
-> **当前版本**：v0.8 · **对应 tag**：`v0.2.0` · **生成日期**：2026-12-03
+> **当前版本**：v0.9 · **对应 tag**：`v0.3.0` · **生成日期**：2026-12-06
 > **维护方**：Agent · **上游文档**：执行手册
 > **标注约定**：已定 · 待实测 · 已否决 · `—` 空态
 > **本文档唯一回答的问题**：人怎么参与、提交规范是什么
@@ -22,7 +22,7 @@ cp .env.example .env
 
 DeepSeek 凭据放本地 `.env`（已忽略，不入库）：填 `DEEPSEEK_API_KEY`；`DEEPSEEK_BASE_URL` 默认 `https://api.deepseek.com`。已存在的环境变量优先于 `.env`；不要把真实 key 写进 recipe、代码或提交。
 
-2026-12-02 实测：请求 `deepseek-chat` 返回 `deepseek-flash`，图片输入支持；负责人确认保留 `deepseek-chat` 请求别名，`deepseek-flash` 仅作实际响应记录。API 单价、固定图片集与评测指标未获得。
+2026-12-02 实测：请求 `deepseek-chat` 返回 `deepseek-flash`，图片输入支持；负责人确认保留 `deepseek-chat` 请求别名，`deepseek-flash` 仅作实际响应记录。API 单价已查、固定图片集与评测指标已实测（见《成本预算》与《数据源手册》）；真实账单金额仍未获得。
 
 ## 运行与测试
 
@@ -46,6 +46,9 @@ feline-muse evaluate --dataset datasets/fixed-set-v1/manifest.json \
 
 # 用人工核对 CSV 复算既有 Run Record（不重新调 API）
 feline-muse report --run <run_id> --review <csv>
+
+# 成本汇总（只读；金额是按 usage 与单价的估算，不是账单）
+feline-muse cost
 
 # 本地 Web（L5，默认 127.0.0.1:8765）
 feline-muse web

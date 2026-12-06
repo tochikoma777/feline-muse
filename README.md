@@ -58,6 +58,7 @@ Feline Muse（福尔喵斯）是一个本地优先的观察推理工具。上传
 
 - **结构化方法库**：26 条方法，每条含来源、适用线索、步骤、输出模板与置信度口径；可枚举、可选、可调用。
 - **可核对推理链**：每条 claim 都带 `evidence` 和 `confidence`；输出是推理线索，不是「已核实」的定论。
+- **派生观察摘要**：只聚合现有 claims，给出计数 / 方法覆盖 / 置信度概览与 top 3 原文依据；不新增事实。
 - **只追加观测记录**：内容寻址、相同载荷幂等、不同载荷冲突；失败也留痕，血缘字段齐全。
 - **固定集评测**：8 张 CC0 合成图、四项指标；分母为 0 记 `N/A`，失败记录计入运行总数与失败数。
 - **本地 Web**：标准库 HTTP + 原生 HTML / CSS / JS；上传、选方法、调参数，查看推理链 / 方法覆盖 / 置信度分布；凭据只在服务端读取。
@@ -69,14 +70,17 @@ Feline Muse（福尔喵斯）是一个本地优先的观察推理工具。上传
 
 ![Feline Muse 单图三图界面](docs/记录/截图/阶段-3-web-三图-2026-12-04.jpeg)
 
-单图页固定回答三个问题：
+单图页固定回答四个问题：
 
 | 图 | 回答的问题 |
 |---|---|
+| 观察摘要（派生，不是结论） | 这批 claims 的总量、方法覆盖与置信度概览是什么？ |
 | 推理链 | 这张图得出了哪些推理、各自依据与置信度？ |
 | 方法覆盖 | 用了哪些方法、各产出多少线索？ |
 | 置信度分布 | 哪些结论更可信？ |
 
+> 观察摘要在图片预览下方、推理链上方，只做确定性聚合（计数 / 方法覆盖 / 置信度区间 / ≥0.8 条数 / 按置信度 top 3 原文与依据，精确文本去重），不新增事实、不包装成定论。
+> 截图为 2026-12-04 的三图版本；观察摘要为阶段 4 P2 新增，当前环境无浏览器，未做新截图复验。
 > 固定集的核对结果不进单图 UI，避免测试数据混入当前图片分析；L4 指标用 `feline-muse report` 或 Run Record 查看。
 
 <a id="quickstart"></a>
@@ -252,7 +256,7 @@ feline-muse report --run <run_id> --review path/to/review.csv
 
 > 未获得写「未获得 + 原因」，不填估算。最小真实调用只证明链路，不替代固定集指标；本地 HTTP stub 不计入实测。
 
-成本口径：API 单价已查（见 `docs/记录/成本预算.md`）；L4 实际 usage / 账单金额未采集，因为 ObservationRecord 只存响应哈希、不存 usage。
+成本口径：API 单价已查（见 `docs/记录/成本预算.md`）；历史 ObservationRecord 只存响应哈希，L4 历史实际 usage / 账单金额未采集且不回填。阶段 4 P1 起新记录存 usage 与估算金额，可用 `feline-muse cost` 汇总；金额为估算，不是账单。
 
 <a id="extend"></a>
 
@@ -286,6 +290,7 @@ feline-muse report --run <run_id> --review path/to/review.csv
 | 启动 Web | `feline-muse web`（默认 `127.0.0.1:8765`） |
 | 固定集评测 | `feline-muse evaluate --dataset datasets/fixed-set-v1/manifest.json --method <method_id> --recipe recipes/deepseek-default.json` |
 | 复算人工核对 | `feline-muse report --run <run_id> --review <csv>` |
+| 成本汇总（只读） | `feline-muse cost`（按今日 / 本月 / 全部，金额为估算，不是账单） |
 
 ### 维护与开发
 
