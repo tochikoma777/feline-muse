@@ -21,8 +21,22 @@ VIEW_FIELDS = frozenset(
         "method_coverage",
         "view_schema_version",
         "generated_at",
+        "summary",
     }
 )
+SUMMARY_FIELDS = frozenset(
+    {
+        "claim_count",
+        "method_count",
+        "confidence_min",
+        "confidence_max",
+        "high_confidence_count",
+        "top_claims",
+        "methods",
+    }
+)
+TOP_CLAIM_FIELDS = frozenset({"text", "evidence", "confidence"})
+SUMMARY_METHOD_FIELDS = frozenset({"method_id", "claim_count"})
 CLAIM_FIELDS = frozenset(
     {
         "text",
@@ -60,6 +74,59 @@ def _view_id(observation_ids: list[str]) -> str:
             "view_schema_version": VIEW_SCHEMA_VERSION,
         }
     )
+
+
+def _build_summary(
+    claims: list[dict[str, Any]], coverage: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """Derive a deterministic overview from existing claims only (no new facts)."""
+
+    methods = [
+        {"method_id": item["method_id"], "claim_count": item["claim_count"]}
+        for item in coverage
+        if item["claim_count"] > 0
+    ]
+    methods.sort(key=lambda item: (-item["claim_count"], item["method_id"]))
+
+    if claims:
+        confidences = [claim["confidence"] for claim in claims]
+        confidence_min: float | int | None = min(confidences)
+        confidence_max: float | int | None = max(confidences)
+    else:
+        confidence_min = None
+        confidence_max = None
+
+    top_claims: list[dict[str, Any]] = []
+    seen_texts: set[str] = set()
+    ordered = sorted(
+        claims,
+        key=lambda claim: (-claim["confidence"], claim["observation_id"], claim["claim_index"]),
+    )
+    for claim in ordered:
+        if claim["text"] in seen_texts:
+            continue
+        seen_texts.add(claim["text"])
+        top_claims.append(
+            {
+                "text": claim["text"],
+                "evidence": claim["evidence"],
+                "confidence": claim["confidence"],
+            }
+        )
+        if len(top_claims) == 3:
+            break
+
+    return {
+        "claim_count": len(claims),
+        "method_count": len(methods),
+        "confidence_min": confidence_min,
+        "confidence_max": confidence_max,
+        "high_confidence_count": sum(
+            1 for claim in claims if claim["confidence"] >= 0.8
+        ),
+        "top_claims": top_claims,
+        "methods": methods,
+    }
 
 
 def build_view_from_records(
@@ -130,6 +197,7 @@ def build_view_from_records(
         "method_coverage": method_coverage,
         "view_schema_version": VIEW_SCHEMA_VERSION,
         "generated_at": generated_at or _utc_now(),
+        "summary": _build_summary(claims, method_coverage),
     }
 
 
@@ -249,6 +317,71 @@ def validate_view(view: Any) -> None:
                 raise ViewError(
                     f"view.method_coverage[{index}].{field} must be a non-negative integer"
                 )
+
+    summary = view["summary"]
+    if not isinstance(summary, dict):
+        raise ViewError("view.summary must be an object")
+    missing_summary = sorted(SUMMARY_FIELDS - set(summary))
+    if missing_summary:
+        raise ViewError(
+            f"view.summary missing field(s): {', '.join(missing_summary)}"
+        )
+    unknown_summary = sorted(set(summary) - SUMMARY_FIELDS)
+    if unknown_summary:
+        raise ViewError(f"view.summary has unknown field(s): {', '.join(unknown_summary)}")
+    for field in ("claim_count", "method_count", "high_confidence_count"):
+        value = summary[field]
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ViewError(f"view.summary.{field} must be a non-negative integer")
+    if summary["claim_count"] != len(claims):
+        raise ViewError("view.summary.claim_count does not match view.claims")
+    for field in ("confidence_min", "confidence_max"):
+        value = summary[field]
+        if value is not None and (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not 0.0 <= float(value) <= 1.0
+        ):
+            raise ViewError(f"view.summary.{field} must be between 0 and 1 or null")
+    if (summary["confidence_min"] is None) != (summary["confidence_max"] is None):
+        raise ViewError("view.summary confidence bounds must both be null or both numbers")
+    top_claims = summary["top_claims"]
+    if not isinstance(top_claims, list) or len(top_claims) > 3:
+        raise ViewError("view.summary.top_claims must be an array of at most 3 items")
+    for index, item in enumerate(top_claims):
+        if not isinstance(item, dict):
+            raise ViewError(f"view.summary.top_claims[{index}] must be an object")
+        if set(item) != TOP_CLAIM_FIELDS:
+            raise ViewError(f"view.summary.top_claims[{index}] has invalid fields")
+        for field in ("text", "evidence"):
+            if not isinstance(item[field], str) or not item[field].strip():
+                raise ViewError(
+                    f"view.summary.top_claims[{index}].{field} must be non-empty"
+                )
+        confidence = item["confidence"]
+        if (
+            isinstance(confidence, bool)
+            or not isinstance(confidence, (int, float))
+            or not 0.0 <= float(confidence) <= 1.0
+        ):
+            raise ViewError(
+                f"view.summary.top_claims[{index}].confidence must be between 0 and 1"
+            )
+    methods = summary["methods"]
+    if not isinstance(methods, list):
+        raise ViewError("view.summary.methods must be an array")
+    for index, item in enumerate(methods):
+        if not isinstance(item, dict) or set(item) != SUMMARY_METHOD_FIELDS:
+            raise ViewError(f"view.summary.methods[{index}] has invalid fields")
+        if not isinstance(item["method_id"], str) or not HEX64.fullmatch(
+            item["method_id"]
+        ):
+            raise ViewError(f"view.summary.methods[{index}].method_id is not a hex hash")
+        value = item["claim_count"]
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ViewError(
+                f"view.summary.methods[{index}].claim_count must be a non-negative integer"
+            )
 
     generated_at = view["generated_at"]
     if not isinstance(generated_at, str) or not generated_at:

@@ -152,6 +152,7 @@ def test_index_and_static_assets(server) -> None:
         html = response.read().decode("utf-8")
     assert response.status == 200
     assert "Feline Muse" in html
+    assert "观察摘要" in html
     assert "/static/app.js" in html
 
     with urllib.request.urlopen(base + "/static/app.js", timeout=5) as response:
@@ -197,6 +198,8 @@ def test_analyze_upload_writes_record_and_returns_view(server) -> None:
     assert data["record"]["status"] == "success"
     assert data["record"]["claims"][0]["text"] == "红色杯子在左侧"
     assert data["view"]["claims"][0]["observation_id"] == data["record"]["observation_id"]
+    assert data["view"]["summary"]["claim_count"] == 1
+    assert data["warnings"] == []
     assert list((runs / "observations").glob("*.json"))
 
     status, view_data = _get_json(

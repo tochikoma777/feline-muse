@@ -84,6 +84,7 @@
             <button id="clear-button" class="secondary" type="button">清空视图</button>
           </div>
           <p id="status" class="status" role="status" aria-live="polite"></p>
+          <p id="warnings" class="warnings" aria-live="polite"></p>
         </form>
       </section>
 
@@ -91,6 +92,14 @@
         <article id="image-panel" class="panel image-panel" hidden>
           <h2>当前分析图片</h2>
           <img id="image-preview" class="image-preview" alt="当前分析的图片" />
+        </article>
+
+        <article id="summary-panel" class="panel" hidden aria-labelledby="summary-title">
+          <h2 id="summary-title">观察摘要（派生，不是结论）</h2>
+          <p class="question">这批 claims 的总量、方法覆盖与置信度概览是什么？</p>
+          <div id="summary-content" class="summary-content">
+            <p class="empty">还没有结果。</p>
+          </div>
         </article>
 
         <article class="panel" aria-labelledby="claims-title">

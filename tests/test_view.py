@@ -133,3 +133,84 @@ def test_failure_only_view_has_zero_claims_and_coverage() -> None:
 def test_empty_records_are_rejected() -> None:
     with pytest.raises(ViewError, match="at least one"):
         build_view_from_records([])
+
+
+def test_summary_counts_dedupes_top_claims_and_lists_methods() -> None:
+    first = observation_record(
+        observation_id="1" * 64,
+        method_id="a" * 64,
+        image_sha256="b" * 64,
+        claims=[
+            {"text": "重复", "evidence": "e1", "confidence": 0.9},
+            {"text": "重复", "evidence": "e2", "confidence": 0.85},
+            {"text": "唯一", "evidence": "e3", "confidence": 0.7},
+        ],
+    )
+    second = observation_record(
+        observation_id="2" * 64,
+        method_id="c" * 64,
+        image_sha256="b" * 64,
+        claims=[{"text": "另一条", "evidence": "e4", "confidence": 0.95}],
+    )
+
+    view = build_view_from_records([first, second])
+    summary = view["summary"]
+
+    assert summary["claim_count"] == 4
+    assert summary["method_count"] == 2
+    assert summary["confidence_min"] == 0.7
+    assert summary["confidence_max"] == 0.95
+    assert summary["high_confidence_count"] == 3
+    assert [item["text"] for item in summary["top_claims"]] == [
+        "另一条",
+        "重复",
+        "唯一",
+    ]
+    assert summary["methods"] == [
+        {"method_id": "a" * 64, "claim_count": 3},
+        {"method_id": "c" * 64, "claim_count": 1},
+    ]
+    validate_view(view)
+
+
+def test_summary_does_not_change_view_id() -> None:
+    first = _success("1" * 64, claims=1)
+    changed = observation_record(
+        observation_id="1" * 64,
+        method_id="a" * 64,
+        image_sha256="b" * 64,
+        claims=[{"text": "不同", "evidence": "依据", "confidence": 0.99}],
+    )
+
+    assert build_view_from_records([first])["view_id"] == build_view_from_records(
+        [changed]
+    )["view_id"]
+
+
+def test_failure_view_has_empty_summary() -> None:
+    failure = observation_record(
+        observation_id="1" * 64,
+        method_id="a" * 64,
+        image_sha256="b" * 64,
+        api_response_sha256=None,
+        claims=[],
+        status="failure",
+        error="timeout",
+    )
+
+    view = build_view_from_records([failure])
+
+    assert view["summary"]["claim_count"] == 0
+    assert view["summary"]["confidence_min"] is None
+    assert view["summary"]["confidence_max"] is None
+    assert view["summary"]["top_claims"] == []
+    assert view["summary"]["methods"] == []
+    validate_view(view)
+
+
+def test_validate_view_rejects_tampered_summary() -> None:
+    view = build_view_from_records([_success("1" * 64)])
+    view["summary"]["claim_count"] = 99
+
+    with pytest.raises(ViewError, match="claim_count"):
+        validate_view(view)

@@ -133,6 +133,11 @@ function clearView() {
   }
   document.getElementById("image-preview").removeAttribute("src");
   document.getElementById("image-panel").hidden = true;
+  document.getElementById("summary-panel").hidden = true;
+  document.getElementById("summary-content").replaceChildren(
+    el("p", "empty", "还没有结果。")
+  );
+  document.getElementById("warnings").textContent = "";
   document.getElementById("claims-list").replaceChildren(el("li", "empty", "还没有结果。"));
   document.getElementById("coverage-chart").replaceChildren(
     el("p", "empty", "还没有结果。")
@@ -142,6 +147,52 @@ function clearView() {
   );
   document.getElementById("image").value = "";
   setStatus("已清空当前分析视图。", "");
+}
+
+function renderSummary(view) {
+  const panel = document.getElementById("summary-panel");
+  const container = document.getElementById("summary-content");
+  container.replaceChildren();
+  panel.hidden = false;
+  const summary = view.summary;
+  if (!summary || summary.claim_count === 0) {
+    container.append(el("p", "empty", "这次没有可汇总的 claims。"));
+    return;
+  }
+  const range =
+    summary.confidence_min === null
+      ? "—"
+      : `${formatConfidence(summary.confidence_min)}–${formatConfidence(summary.confidence_max)}`;
+  container.append(
+    el(
+      "p",
+      "summary-line",
+      `共 ${summary.claim_count} 条 claims · ${summary.method_count} 种方法 · 置信度 ${range} · 高置信（≥0.8）${summary.high_confidence_count} 条`
+    )
+  );
+  if (summary.methods.length) {
+    container.append(
+      el(
+        "p",
+        "summary-line",
+        `方法覆盖：${summary.methods
+          .map((item) => `${methodName(item.method_id)}（${item.claim_count} 条）`)
+          .join("、")}`
+      )
+    );
+  }
+  const top = el("div", "summary-top");
+  top.append(el("h3", "summary-subtitle", "置信度 top 3（原文 + 依据）"));
+  for (const claim of summary.top_claims) {
+    const item = el("div", "summary-claim");
+    item.append(
+      el("p", "summary-original", `原文：${claim.text}`),
+      el("p", "summary-evidence", `依据：${claim.evidence}`),
+      el("span", "confidence-badge", `置信度 ${formatConfidence(claim.confidence)}`)
+    );
+    top.append(item);
+  }
+  container.append(top);
 }
 
 function renderClaims(view) {
@@ -232,10 +283,12 @@ function renderConfidence(view) {
   container.append(el("p", "fine-print", `共 ${view.claims.length} 条 claims`));
 }
 
-function renderView(view, record) {
+function renderView(view, record, warnings) {
+  renderSummary(view);
   renderClaims(view);
   renderCoverage(view);
   renderConfidence(view);
+  document.getElementById("warnings").textContent = (warnings || []).join(" ");
   const status = record.status === "success" ? "完成" : "失败";
   setStatus(
     `${status} · ${record.claims.length} 条 claims`,
@@ -276,7 +329,7 @@ async function handleSubmit(event) {
   setStatus("分析中…", "working");
   try {
     const data = await fetchJson("/api/analyze", { method: "POST", body: form });
-    renderView(data.view, data.record);
+    renderView(data.view, data.record, data.warnings);
   } catch (error) {
     setStatus(error.message, "error");
   } finally {
