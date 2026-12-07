@@ -3,7 +3,7 @@
 This file provides guidance to CodeBuddy Code when working with code in this repository.
 
 > **文件名**：CODEBUDDY.md（固定，不带版本号）
-> **当前版本**：v1.9 · **对应 tag**：`v0.3.0` · **生成日期**：2026-12-07
+> **当前版本**：v1.10 · **对应 tag**：`v0.3.0` · **生成日期**：2026-12-07
 > **维护方**：Agent · **上游文档**：执行手册 · 设计方案
 > **标注约定**：已定 · 待实测 · 已否决 · `—` 空态
 > **本文档唯一回答的问题**：在这个仓库里干活要守什么
@@ -34,13 +34,13 @@ This file provides guidance to CodeBuddy Code when working with code in this rep
 
 > `python tests/check_docs.py` 只用标准库，系统 Python 可直接跑；pytest 需要项目 venv——未激活时用 `.venv/bin/python`，否则可能命中未安装 pytest 的系统解释器。真实 `analyze` 从 `os.environ` 读取 `DEEPSEEK_API_KEY`；CLI 会把当前目录的 `.env` 注入环境变量，已存在的环境变量优先；`list-methods` 与 `report` 在加载 `.env` 前返回，不需要凭据。`DEEPSEEK_BASE_URL` 覆盖 recipe 的 `base_url` 时参与 `config_hash`。当前 `.env` 已配置（不入库）。未安装包时用 `PYTHONPATH=src python -m feline_muse ...` 等价运行。`analyze` / `evaluate` 都支持 `--methods-dir` / `--runs-dir`，`evaluate` 另有 `--dataset` / `--review`；`report` 用既有 Run Record + 人工核对 CSV 复算，不调 API，支持 `--runs-dir`；`web` 支持 `--host` / `--port` / `--methods-dir` / `--recipes-dir` / `--runs-dir`。L4 Run Record 写 `runs/evaluations/<run_id>.json`，核对模板为同名 `-review.csv`；Web 默认只绑 `127.0.0.1`，凭据只在服务端读取。`tests/test_docs.py` 只是以子进程复跑 `check_docs.py`；L0–L5 的覆盖在 `test_input/test_methods/test_inference/test_records/test_cli/test_evaluation/test_view/test_web`，env 注入在 `test_dotenv`，共享夹具在 `tests/helpers.py`。没有独立构建或 lint 步骤。`/start`、`/end` 的边界不得删。
 
-> 开工唯一入口是 `/start`（`.codebuddy/commands/start.md`）：读 `docs/状态.md` → 解析 `docs/任务卡/` 中阶段编号最大且未完成的卡；无卡或挂起则停下上报，不自行设计下一阶段。阶段 5 已于 2026-12-07 收尾并归档到 `tmp/`；当前最大卡为阶段 6（挂起，待负责人定案语义聚合是否立项），无可直接开工卡。历史卡归档在 `tmp/任务卡-*.md`。
+> 开工唯一入口是 `/start`（`.codebuddy/commands/start.md`）：读 `docs/状态.md` → 解析 `docs/任务卡/` 中阶段编号最大且未完成的卡；无卡或挂起则停下上报，不自行设计下一阶段。项目已于 2026-12-07 结项，`docs/任务卡/` 无当前卡；语义聚合定案为暂缓（不立项），维护态。历史卡归档在 `tmp/任务卡-*.md`。
 
 ## 1. 这个仓库是什么
 
 本地 Web 工具：上传静态图片 → 从结构化侦探方法库选方法 → 调多模态 API（默认 DeepSeek，图片能力已实测）→ 产出带依据与置信度的可核对推理链。
 
-当前实现：L0–L5 已落地；阶段 1 完成 3 次真实调用（响应 `deepseek-flash`），阶段 2 已完成 8 张固定集评测（8/8 成功、41 claims、人工 100%）与 Web HTTP 冒烟 + 浏览器实测；阶段 2 已收尾（tag `v0.2.0`），阶段 3 结项与维护已收尾（2026-12-03，纯文档 / 维护，不打 tag）；阶段 4 已收尾（2026-12-06，tag `v0.3.0`）：usage / 估算金额入记录、超限提醒、`cost` 命令、后端派生观察摘要；P3 浏览器视觉复验未验证（无浏览器）。阶段 5 已收尾（2026-12-07，纯文档 / 视觉复验，不打 tag）：浏览器视觉复验通过（Chromium headless；成功 / 长文本 / 失败态为本地 fixture，未调 API）；P2 摘要边界已登记，语义聚合待负责人定案。L6 扩展文档仍为设计。
+当前实现：L0–L5 已落地；阶段 1 完成 3 次真实调用（响应 `deepseek-flash`），阶段 2 已完成 8 张固定集评测（8/8 成功、41 claims、人工 100%）与 Web HTTP 冒烟 + 浏览器实测；阶段 2 已收尾（tag `v0.2.0`），阶段 3 结项与维护已收尾（2026-12-03，纯文档 / 维护，不打 tag）；阶段 4 已收尾（2026-12-06，tag `v0.3.0`）：usage / 估算金额入记录、超限提醒、`cost` 命令、后端派生观察摘要；P3 浏览器视觉复验未验证（无浏览器）。阶段 5 已收尾（2026-12-07，纯文档 / 视觉复验，不打 tag）：浏览器视觉复验通过（Chromium headless；成功 / 长文本 / 失败态为本地 fixture，未调 API）；P2 摘要边界已登记。阶段 6 已结项（2026-12-07）：语义聚合暂缓（不立项），项目进入维护态，无进行中阶段。L6 扩展文档仍为设计。
 
 架构骨架：L0 输入 → L1 方法库 → L2 推理 → L3 记录（只追加）→ L4 评测 → L5 视图 → L6 扩展。
 
@@ -168,7 +168,8 @@ CI 配置在 `.github/workflows/pr-smoke.yml`：PR 与 push 到 `main` 均运行
 
 ## 7. 空态登记
 
-- `—`：L6；语义聚合是否立项待负责人定案（阶段 6 卡挂起）
+- `—`：L6 扩展仍为设计；语义聚合暂缓（不立项，2026-12-07）；项目维护态，无进行中阶段 / 任务卡
+- 已结项（2026-12-07）：语义聚合暂缓（不立项）；项目结项收尾，代码 tag 仍 `v0.3.0`，无新增 tag
 - 已实测：DeepSeek 图片输入；请求 `deepseek-chat` → 响应 `deepseek-flash`；阶段 1 3 次；阶段 2 固定集 8/8 成功、41 claims、5.12 claims/图、可追溯/置信度 100%、人工 100%；Web HTTP 冒烟 6 claims；浏览器实测通过；401 留痕；`.env` 已配置且不入库；tag `v0.2.0` 指向 `12f80f4`
 - 已实测：人工核对 41/41 hit（100%），补核对 Run Record `9e0359c4...`；浏览器实测通过；固定集结果不进入单图 UI
 - ⚠️ 未获得：L4 历史实际 usage / 账单金额；API 单价已查（见 `docs/记录/成本预算.md`）；阶段 4 P1 起新记录存 usage 与估算金额，`feline-muse cost` 汇总（估算不是账单）
