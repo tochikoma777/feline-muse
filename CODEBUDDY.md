@@ -3,7 +3,7 @@
 This file provides guidance to CodeBuddy Code when working with code in this repository.
 
 > **文件名**：CODEBUDDY.md（固定，不带版本号）
-> **当前版本**：v1.7 · **对应 tag**：`v0.3.0` · **生成日期**：2026-12-06
+> **当前版本**：v1.9 · **对应 tag**：`v0.3.0` · **生成日期**：2026-12-07
 > **维护方**：Agent · **上游文档**：执行手册 · 设计方案
 > **标注约定**：已定 · 待实测 · 已否决 · `—` 空态
 > **本文档唯一回答的问题**：在这个仓库里干活要守什么
@@ -34,13 +34,13 @@ This file provides guidance to CodeBuddy Code when working with code in this rep
 
 > `python tests/check_docs.py` 只用标准库，系统 Python 可直接跑；pytest 需要项目 venv——未激活时用 `.venv/bin/python`，否则可能命中未安装 pytest 的系统解释器。真实 `analyze` 从 `os.environ` 读取 `DEEPSEEK_API_KEY`；CLI 会把当前目录的 `.env` 注入环境变量，已存在的环境变量优先；`list-methods` 与 `report` 在加载 `.env` 前返回，不需要凭据。`DEEPSEEK_BASE_URL` 覆盖 recipe 的 `base_url` 时参与 `config_hash`。当前 `.env` 已配置（不入库）。未安装包时用 `PYTHONPATH=src python -m feline_muse ...` 等价运行。`analyze` / `evaluate` 都支持 `--methods-dir` / `--runs-dir`，`evaluate` 另有 `--dataset` / `--review`；`report` 用既有 Run Record + 人工核对 CSV 复算，不调 API，支持 `--runs-dir`；`web` 支持 `--host` / `--port` / `--methods-dir` / `--recipes-dir` / `--runs-dir`。L4 Run Record 写 `runs/evaluations/<run_id>.json`，核对模板为同名 `-review.csv`；Web 默认只绑 `127.0.0.1`，凭据只在服务端读取。`tests/test_docs.py` 只是以子进程复跑 `check_docs.py`；L0–L5 的覆盖在 `test_input/test_methods/test_inference/test_records/test_cli/test_evaluation/test_view/test_web`，env 注入在 `test_dotenv`，共享夹具在 `tests/helpers.py`。没有独立构建或 lint 步骤。`/start`、`/end` 的边界不得删。
 
-> 开工唯一入口是 `/start`（`.codebuddy/commands/start.md`）：读 `docs/状态.md` → 解析 `docs/任务卡/` 中阶段编号最大且未完成的卡；无卡或挂起则停下上报，不自行设计下一阶段。当前未完成任务卡为 `docs/任务卡/任务卡-阶段5-浏览器复验与摘要迭代预备.md`（2026-12-06 建卡，待 `/start` 开工），历史卡归档在 `tmp/任务卡-*.md`。
+> 开工唯一入口是 `/start`（`.codebuddy/commands/start.md`）：读 `docs/状态.md` → 解析 `docs/任务卡/` 中阶段编号最大且未完成的卡；无卡或挂起则停下上报，不自行设计下一阶段。阶段 5 已于 2026-12-07 收尾并归档到 `tmp/`；当前最大卡为阶段 6（挂起，待负责人定案语义聚合是否立项），无可直接开工卡。历史卡归档在 `tmp/任务卡-*.md`。
 
 ## 1. 这个仓库是什么
 
 本地 Web 工具：上传静态图片 → 从结构化侦探方法库选方法 → 调多模态 API（默认 DeepSeek，图片能力已实测）→ 产出带依据与置信度的可核对推理链。
 
-当前实现：L0–L5 已落地；阶段 1 完成 3 次真实调用（响应 `deepseek-flash`），阶段 2 已完成 8 张固定集评测（8/8 成功、41 claims、人工 100%）与 Web HTTP 冒烟 + 浏览器实测；阶段 2 已收尾（tag `v0.2.0`），阶段 3 结项与维护已收尾（2026-12-03，纯文档 / 维护，不打 tag）；阶段 4 已收尾（2026-12-06，tag `v0.3.0`）：usage / 估算金额入记录、超限提醒、`cost` 命令、后端派生观察摘要；P3 浏览器视觉复验未验证（无浏览器）。阶段 5 卡已建，待 `/start`；L6 扩展文档仍为设计。
+当前实现：L0–L5 已落地；阶段 1 完成 3 次真实调用（响应 `deepseek-flash`），阶段 2 已完成 8 张固定集评测（8/8 成功、41 claims、人工 100%）与 Web HTTP 冒烟 + 浏览器实测；阶段 2 已收尾（tag `v0.2.0`），阶段 3 结项与维护已收尾（2026-12-03，纯文档 / 维护，不打 tag）；阶段 4 已收尾（2026-12-06，tag `v0.3.0`）：usage / 估算金额入记录、超限提醒、`cost` 命令、后端派生观察摘要；P3 浏览器视觉复验未验证（无浏览器）。阶段 5 已收尾（2026-12-07，纯文档 / 视觉复验，不打 tag）：浏览器视觉复验通过（Chromium headless；成功 / 长文本 / 失败态为本地 fixture，未调 API）；P2 摘要边界已登记，语义聚合待负责人定案。L6 扩展文档仍为设计。
 
 架构骨架：L0 输入 → L1 方法库 → L2 推理 → L3 记录（只追加）→ L4 评测 → L5 视图 → L6 扩展。
 
@@ -54,21 +54,24 @@ This file provides guidance to CodeBuddy Code when working with code in this rep
 
 ### 1.1 请求路径（代码级）
 
-`cli.main`（`src/feline_muse/cli.py:181`）→ `analyze_image`（`src/feline_muse/analyze.py:103`）
+> 行号以 2026-12-07 的 `master` 为准；代码移动后行号会漂移，定位时以函数 / 类名为准。
+
+`cli.main`（`src/feline_muse/cli.py:219`）→ `analyze_image`（`src/feline_muse/analyze.py:108`）
 → `load_image`（`src/feline_muse/input/image.py:34`，魔数校验 PNG/JPEG 并算 SHA-256）
 → `MethodLibrary.from_directory`（`src/feline_muse/methods/library.py:50`，只读顶层 `*.json`）
 → `load_recipe`（`src/feline_muse/inference/recipe.py:153`，`DEEPSEEK_BASE_URL` 覆盖 `base_url` 并进入 `config_hash`）
-→ `analyze_asset`（`src/feline_muse/analyze.py:84`，Web 与 L4 复用同一 L2–L3 入口）
-→ `DeepSeekClient.analyze`（`src/feline_muse/inference/client.py:124`，失败也返回 `InferenceOutcome`）
-→ `build_observation_record`（`src/feline_muse/analyze.py:53`，成功/失败都构造记录）
+→ `analyze_asset`（`src/feline_muse/analyze.py:89`，Web 与 L4 复用同一 L2–L3 入口）
+→ `build_user_prompt`（`src/feline_muse/analyze.py:48`，`_method_block` 在 :35 把方法字段填入 `{method_block}`）
+→ `DeepSeekClient.analyze`（`src/feline_muse/inference/client.py:127`，`_parse_success` 在 :91，失败经 `_failure` 返回 `InferenceOutcome`）
+→ `build_observation_record`（`src/feline_muse/analyze.py:54`，成功/失败都构造记录）
 → `ObservationStore.append`（`src/feline_muse/records/store.py:58`，写 `runs/observations/<observation_id>.json`）。
 
 ### 1.2 不变量落点
 
 - `observation_id` = `image_sha256` + `method_id` + `api_response_sha256` + `config_hash` 的 canonical JSON SHA-256（`src/feline_muse/canonical.py:39`）。
-- 幂等/冲突比较忽略 `created_at`；同 ID 同 payload 返回已有记录，不同 payload 抛 `RecordConflictError`（`src/feline_muse/records/store.py:26,68`）。
+- 幂等/冲突比较忽略 `created_at`；同 ID 同 payload 返回已有记录，不同 payload 抛 `RecordConflictError`（`src/feline_muse/records/store.py:26,68-72`）。
 - 落盘先写临时文件再 `os.link`，避免半写文件（`src/feline_muse/records/store.py:76-100`）。
-- 成功记录至少 1 条 claim 且必须有 `api_response_sha256`；失败记录 `claims=[]` 且 `error` 非空（`src/feline_muse/records/model.py:81-86`）。
+- 成功记录至少 1 条 claim 且必须有 `api_response_sha256`；失败记录 `claims=[]` 且 `error` 非空（`src/feline_muse/records/model.py:107-112`）。失败记录不得带 `usage` / `estimated_cost_cny`（同文件 81-82）。
 - L4：`run_id` = `dataset_sha256` + `method_id` + `config_hash` + 排序后的 `observation_ids` + `review_sha256` 的 canonical SHA-256；分母为 0 的指标写 `value=null` + `display="N/A"`；失败记录计入 `total_runs` / `failure_count`，不伪造 claims（`src/feline_muse/evaluation/run.py`、`metrics.py`）。`EvaluationStore.append` 的幂等比较忽略 `generated_at`（`src/feline_muse/evaluation/store.py:26,79`）。
 - L5：`view_id` = 去重排序后的 `observation_ids` + `view_schema_version` 的 canonical SHA-256；只派生、不写回；引用缺失记录抛 `ViewNotFoundError`（`src/feline_muse/web/view.py`）。
 
@@ -82,10 +85,12 @@ This file provides guidance to CodeBuddy Code when working with code in this rep
 | `evaluation/run.py` | 跑固定集、组装 Run Record、`report` 用既有记录复算 |
 | `evaluation/store.py` | `runs/evaluations/` 只追加存储与核对模板路径 |
 | `web/server.py` | stdlib HTTP；GET `/api/health`、`/api/methods`、`/api/recipes`、`/api/observations/<id>`，POST `/api/analyze`；上传上限 10 MB |
-| `web/view.py` | 由 observation ID 读取记录并派生、校验 `ViewInference` |
+| `web/view.py` | 由 observation ID 读取记录并派生、校验 `ViewInference`；`summary`（`_build_summary`，view.py:79）只做确定性聚合：claim 计数、方法覆盖（按 claims 降序）、置信度 min/max、`≥0.8` 条数、按置信度 top 3（原文精确去重），不新增事实；`view_id` 不含 `generated_at` |
 | `web/static/` | 原生 HTML / CSS / JS 单页，无前端构建步骤 |
 
 `run_evaluation` 与 `web` 的 `/api/analyze` 都调用 `analyze_asset`，因此两者共享同一 L2–L3 写记录路径；`analyze_image` 只是路径形式的 L0–L3 包装。
+
+`cost.py` 是 L3 之后的只读聚合，不参与分析路径：`iter_records` 读取 `runs/observations/*.json`，`summarize_costs` 按北京时间今日 / 本月 / 全部汇总 `estimated_cost_cny`，只统计带该字段的记录；该字段仅在成功且拿到 usage 时写入，失败记录按契约不带 usage / 金额，历史记录不回填；金额是估算，不是账单。
 
 ## 2. 权威顺序与冲突
 
@@ -159,14 +164,16 @@ L4/L5 的硬约束：
 
 CI 配置在 `.github/workflows/pr-smoke.yml`：PR 与 push 到 `main` 均运行文档校验和 pytest，不调外部 API；本地 `master` 已跟踪 `origin/main`（远端 `https://github.com/tochikoma777/feline-muse.git`），push 到 `main` 会触发 CI，PR 同样触发。2026-12-04 首次 push 的 CI run `47353191597` 成功；2026-12-06 阶段 4 push（含 tag `v0.3.0`）触发 CI run `47667068297` 成功。本地 `master` 的上游是远端 `main`，push 需用 `git push origin HEAD:main`（`git push` 不带参数会因分支名不匹配失败）。CI 以最低支持版本 Python 3.11 运行；项目支持范围见 `docs/设计方案.md` §8。
 
-工程配置：`pyproject.toml` 用 src 布局（`[tool.setuptools.packages.find] where = ["src"]`），pytest 设 `pythonpath = ["src"]`，控制台入口为 `feline-muse = feline_muse.cli:main`，Web 静态文件通过 `[tool.setuptools.package-data]` 打包。`CODEBUDDY.md` 本身在 `tests/check_docs.py` 的 `HEADER_DOCS` 中，编辑时必须保留八要素文档头；`/init` 可能重新生成本文件（见 `.codebuddy/commands/start.md` 第 2 步），重新生成后须按 §1.2、§3、§4 补回不变量、红线与模块地图；固定集、evaluation、web、tools、新增测试与两份 Web 截图已登记在 `REQUIRED_PATHS`；`tmp/` 是被忽略的本地归档，不得列入必需路径（2026-12-04 已移除，避免全新 clone 的 CI 门禁失败）。`README.md` 是用户向交付件，不在 `HEADER_DOCS` 中，版本与 tag 由 `docs/文档维护日志.md` 跟踪。
+工程配置：`pyproject.toml` 用 src 布局（`[tool.setuptools.packages.find] where = ["src"]`），pytest 设 `pythonpath = ["src"]`，控制台入口为 `feline-muse = feline_muse.cli:main`，Web 静态文件通过 `[tool.setuptools.package-data]` 打包。`CODEBUDDY.md` 本身在 `tests/check_docs.py` 的 `HEADER_DOCS` 中，编辑时必须保留八要素文档头；`/init` 可能重新生成本文件（见 `.codebuddy/commands/start.md` 第 2 步），重新生成后须按 §1.2、§3、§4 补回不变量、红线与模块地图；固定集、evaluation、web、tools、新增测试与阶段 2/3 的两份 Web 截图已登记在 `REQUIRED_PATHS`；`tmp/` 是被忽略的本地归档，不得列入必需路径（2026-12-04 已移除，避免全新 clone 的 CI 门禁失败）。`README.md` 是用户向交付件，不在 `HEADER_DOCS` 中，版本与 tag 由 `docs/文档维护日志.md` 跟踪。
 
 ## 7. 空态登记
 
-- `—`：L6；阶段 4 P3 浏览器视觉复验未验证（无浏览器）；阶段 5 待开工
+- `—`：L6；语义聚合是否立项待负责人定案（阶段 6 卡挂起）
 - 已实测：DeepSeek 图片输入；请求 `deepseek-chat` → 响应 `deepseek-flash`；阶段 1 3 次；阶段 2 固定集 8/8 成功、41 claims、5.12 claims/图、可追溯/置信度 100%、人工 100%；Web HTTP 冒烟 6 claims；浏览器实测通过；401 留痕；`.env` 已配置且不入库；tag `v0.2.0` 指向 `12f80f4`
 - 已实测：人工核对 41/41 hit（100%），补核对 Run Record `9e0359c4...`；浏览器实测通过；固定集结果不进入单图 UI
 - ⚠️ 未获得：L4 历史实际 usage / 账单金额；API 单价已查（见 `docs/记录/成本预算.md`）；阶段 4 P1 起新记录存 usage 与估算金额，`feline-muse cost` 汇总（估算不是账单）
 - 已确认：保留 `deepseek-chat` 请求别名；`deepseek-flash` 仅作实际响应记录；固定集为 8 张 CC0 合成图，仅验证管线，不是满意度基准
 - 已获得（2026-12-04）：当前单图三图 UI 浏览器截图 `docs/记录/截图/阶段-3-web-三图-2026-12-04.jpeg`；「三图 UI 未重截图」遗留项闭合；本地 `check_docs` 84 路径 / 15 文档头，CI 模式 82 路径（README 为用户向交付件，已移出 `HEADER_DOCS`；阶段 4 P1 新增 `cost.py` 与 `test_cost.py` 已登记）
 - 已修复（2026-12-04）：`tests/check_docs.py` 不再要求被忽略的 `tmp/`，全新 clone 的 CI 文档门禁可通过；本轮为纯文档 / 测试级刷新，不打 tag
+- 已复核（2026-12-07）：pytest 140 passed；`python tests/check_docs.py` 84 路径 / 15 文档头；README 测试数已从 118 同步为 140
+- 已获得（2026-12-07）：阶段 5 浏览器视觉复验通过——1280×800 两栏、≤900px 单栏、推理链 520px 内滚（1483 px 内容）、长文本 / 空态 / 失败态、打印 block 展开；截图与打印 PDF 归档 `docs/记录/截图/阶段-5-web-*`；成功 / 长文本 / 失败态为本地 fixture，未调真实 API
