@@ -162,7 +162,7 @@ L4/L5 的硬约束：
 
 仓库根的两个输入件 `从0到1开发流程与规范.md`、`原始功能需求.md` 被 `.gitignore` 忽略、未入库：本地校验要求它们存在，CI 模式（`CI` 环境变量）跳过，避免全新 clone 失败。`原始功能需求.md` 是负责人只读原件，不要编辑、移动或提交；`从0到1开发流程与规范.md` 由负责人 + Agent 维护，负责人 2026-12-04 明确授权 Agent 受控更新（升小版本、同步正文，不写具体项目历史数字），但仍不入库。
 
-CI 配置在 `.github/workflows/pr-smoke.yml`：PR 与 push 到 `main` 均运行文档校验和 pytest，不调外部 API；本地 `master` 已跟踪 `origin/main`（远端 `https://github.com/tochikoma777/feline-muse.git`），push 到 `main` 会触发 CI，PR 同样触发。2026-12-04 首次 push 的 CI run `47353191597` 成功；2026-12-06 阶段 4 push（含 tag `v0.3.0`）触发 CI run `47667068297` 成功。本地 `master` 的上游是远端 `main`，push 需用 `git push origin HEAD:main`（`git push` 不带参数会因分支名不匹配失败）。CI 以最低支持版本 Python 3.11 运行；项目支持范围见 `docs/设计方案.md` §8。
+CI 配置在 `.github/workflows/pr-smoke.yml`：PR 与 push 到 `main` 均运行文档校验和 pytest，不调外部 API；本地 `master` 已跟踪 `origin/main`（远端 `https://github.com/tochikoma777/feline-muse.git`），push 到 `main` 会触发 CI，PR 同样触发。2026-12-04 首次 push 的 CI run `47353191597` 成功；2026-12-06 阶段 4 push（含 tag `v0.3.0`）触发 CI run `47667068297` 成功；2026-12-07 阶段 5 收尾提交 `9b679d1` push 触发 CI run `47842272876` 成功。本地 `master` 的上游是远端 `main`，push 需用 `git push origin HEAD:main`（`git push` 不带参数会因分支名不匹配失败）。CI 以最低支持版本 Python 3.11 运行；项目支持范围见 `docs/设计方案.md` §8。
 
 工程配置：`pyproject.toml` 用 src 布局（`[tool.setuptools.packages.find] where = ["src"]`），pytest 设 `pythonpath = ["src"]`，控制台入口为 `feline-muse = feline_muse.cli:main`，Web 静态文件通过 `[tool.setuptools.package-data]` 打包。`CODEBUDDY.md` 本身在 `tests/check_docs.py` 的 `HEADER_DOCS` 中，编辑时必须保留八要素文档头；`/init` 可能重新生成本文件（见 `.codebuddy/commands/start.md` 第 2 步），重新生成后须按 §1.2、§3、§4 补回不变量、红线与模块地图；固定集、evaluation、web、tools、新增测试与阶段 2/3 的两份 Web 截图已登记在 `REQUIRED_PATHS`；`tmp/` 是被忽略的本地归档，不得列入必需路径（2026-12-04 已移除，避免全新 clone 的 CI 门禁失败）。`README.md` 是用户向交付件，不在 `HEADER_DOCS` 中，版本与 tag 由 `docs/文档维护日志.md` 跟踪。
 
@@ -177,3 +177,4 @@ CI 配置在 `.github/workflows/pr-smoke.yml`：PR 与 push 到 `main` 均运行
 - 已修复（2026-12-04）：`tests/check_docs.py` 不再要求被忽略的 `tmp/`，全新 clone 的 CI 文档门禁可通过；本轮为纯文档 / 测试级刷新，不打 tag
 - 已复核（2026-12-07）：pytest 140 passed；`python tests/check_docs.py` 84 路径 / 15 文档头；README 测试数已从 118 同步为 140
 - 已获得（2026-12-07）：阶段 5 浏览器视觉复验通过——1280×800 两栏、≤900px 单栏、推理链 520px 内滚（1483 px 内容）、长文本 / 空态 / 失败态、打印 block 展开；截图与打印 PDF 归档 `docs/记录/截图/阶段-5-web-*`；成功 / 长文本 / 失败态为本地 fixture，未调真实 API
+- 已推送（2026-12-07）：阶段 5 收尾文档提交 `9b679d1` 已 push 到 `origin/main`；pr-smoke CI run `47842272876` 成功；无新增 tag
